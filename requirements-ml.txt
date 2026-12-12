@@ -1,0 +1,6 @@
+# Optional evaluation environment. Tested with Python 3.12 on Linux x86-64.
+numpy>=2,<2.4
+scikit-learn==1.7.2
+xgboost-cpu==3.1.2 ; sys_platform == "linux" and platform_machine == "x86_64"
+xgboost==3.1.2 ; sys_platform != "linux" or platform_machine != "x86_64"
+shap==0.50.0
