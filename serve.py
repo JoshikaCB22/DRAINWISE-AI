@@ -1,4 +1,4 @@
-"""Local preview limited to the atlas and three generated layers."""
+"""Local preview limited to the atlas and pilot layers."""
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pilot import WINDOWS
 
@@ -7,7 +7,7 @@ class Atlas(SimpleHTTPRequestHandler):
     def translate_path(self, path):
         if path in ("/", "/index.html"):
             return "index.html"
-        if path in {f"/data/{area}.geojson" for area in WINDOWS}:
+        if path in {f"/data/{area}{suffix}.geojson" for area in WINDOWS for suffix in ("", ".terrain")}:
             return path[1:]
         return "missing.file"
 
