@@ -1,3 +1,4 @@
+import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
 import {initial} from './scenario.mjs'
 import Scenario from './Scenario'
@@ -104,6 +105,7 @@ function Dashboard({area}){
  <select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
  <Rain key={event.storm} event={event}/></section></main>
  <Scenario v={v} set={setScenario}/>
+ <Report area={area} map={map} v={v} get={get}/>
  <footer>For historical rainfall, all three areas share one ERA5 grid cell. Changing the hour affects rainfall only. Channel proximity does not establish drainage capacity. Incomplete coverage includes edge segments. Buildings and trees can affect these estimates.</footer>
  </>
 }

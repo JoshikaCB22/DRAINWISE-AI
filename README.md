@@ -164,3 +164,9 @@ The screening order is deliberate:
 3. Amber marks remaining relative lows with sufficient coverage. Blue-grey represents other screened roads.
 
 These thresholds illustrate a configurable research question. They have no calibrated relationship to flood probability. A distant mapped channel can reflect missing mapping. A nearby one does not prove adequate drainage. The map cannot identify safe routes. Run node --test ui/screen.test.mjs for the classification checks.
+
+## Street assessment and reporting
+
+Scroll below the simulation to compare input coverage and review counts for the same scenario across all pilot windows. Search by road name or segment ID and filter by coverage category or area. Review ranks span all windows, ordered by lowest relative elevation first with segment ID as the tie breaker. Filters preserve ranks. These are candidate segments for field review, not verified flood locations. Overlapping extracts may represent parts of the same street.
+
+Download CSV includes all filtered matches, including rows beyond the current page. Print assessment includes area summaries, the scenario, the applied filters and up to the first 20 matches. Choose Save as PDF in the browser to keep a copy. Coverage describes data availability only. This local reporting view has no login or role restrictions. Run node --test ui/report.test.mjs to test ranking and export.
