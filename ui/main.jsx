@@ -1,3 +1,4 @@
+import Scenario from './Scenario'
 import Weather from './Weather'
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -82,6 +83,7 @@ function Dashboard({area}){
  <main><Atlas data={map}/><section><h2>Historical rainfall</h2>
  <select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
  <Rain key={event.storm} event={event}/></section></main>
+ <Scenario/>
  <footer>For historical rainfall, all three areas share one ERA5 grid cell. Changing the hour affects rainfall only. Amber roads have estimated surfaces at least 2 m below nearby samples. Buildings and trees can affect these estimates.</footer>
  </>
 }

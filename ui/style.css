@@ -45,3 +45,21 @@ section p{margin-bottom:10px}
 .weather p{margin:10px 0 0}
 .weather button{border:1px solid #09766d;color:#09766d;background:white;cursor:pointer;padding:6px;border-radius:6px}
 @media(max-width:760px){.weatherGrid{grid-template-columns:repeat(3,1fr)}.weatherGrid div:first-child{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}}
+.scenario{margin-bottom:20px}
+.scenario button{background:white;border:1px solid #b4ccce;border-radius:8px;color:#085f59;padding:9px 15px;font-weight:600;cursor:pointer}
+.scenario p{margin:10px 0}
+.simulation{display:grid;grid-template-columns:1.7fr 1fr;gap:24px;margin:20px 0}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:22px;align-content:center}
+.controls label{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;min-width:0}
+.controls b{color:#09766d}
+.controls input{min-width:0;cursor:pointer}
+.result{background:#0d3044;color:#fff;border-radius:12px;padding:20px;font-size:14px}
+.result small{color:#a1ecdf;letter-spacing:1px}
+.result strong{font-size:32px;color:white}
+.meter{margin:14px 0}
+.meter>div+div{margin-top:5px;background:#325369;border-radius:5px;overflow:hidden}
+.meter>div+div div{height:7px}
+.compare{margin-top:12px;border-top:1px solid #476272;padding-top:12px}
+.scenario summary{color:#096d64;cursor:pointer;font-weight:600}
+@media(max-width:900px){.simulation{grid-template-columns:1fr}}
+@media(max-width:550px){.controls{grid-template-columns:1fr;gap:10px}}

@@ -132,3 +132,15 @@ The first script queries Element 84 Earth Search for Sentinel-1 GRD and Sentinel
 GET /api/weather/{area} queries [Open-Meteo](https://open-meteo.com/en/docs) for model precipitation near each pilot centre. The first value covers 15 minutes. The next six values cover hourly intervals ending at the displayed IST times, including the hour in progress. They are regional estimates, not street observations. No API key is required for the non-commercial pilot.
 
 The server caches each area for up to five minutes and rejects current estimates aged 45 minutes or more, incomplete forecasts and invalid amounts. The weather card refreshes automatically while open. A failed request displays an error and retries after one minute. The historical ERA5 selector and static maps remain independent of this feed.
+
+## Interactive drainage simulation
+
+In the dashboard, scroll to **What if it rains?** Adjust the six sliders to compare incoming runoff with available capacity for a single hypothetical catchment. The scenario resets when changing pilot area. It uses no map-derived capacities or forecast inputs.
+
+- Incoming flow (m³/s) = intensity (mm/h) × area (ha) × runoff fraction / 360.
+- Available flow (m³/s) = unblocked capacity × (1 − blockage fraction).
+- Excess volume (m³) = positive difference in rates × duration in seconds.
+
+For 60 mm/h over one hectare with 75% runoff, inflow is 0.125 m³/s. Applying a hypothetical 40% reduction to 0.15 m³/s leaves 0.09 m³/s. The difference over one hour is 126 m³. The comparison removes the blockage while keeping everything else fixed.
+
+The linear capacity loss and immediate constant runoff are illustrative assumptions. The example omits storage, travel times, backwater and network interactions. Do not interpret excess as measured ponding, flood probability or a maintenance recommendation. Run `node --test ui/scenario.test.mjs` to verify the calculations.
