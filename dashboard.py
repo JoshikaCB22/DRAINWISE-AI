@@ -16,12 +16,19 @@ def prepare():
     if not Path("node_modules/esbuild").exists():
         subprocess.run([npm, "ci"], check=True)
     subprocess.run([npm, "run", "build"], check=True)
+    prepare_data()
+
+
+def prepare_data():
     data = Path("data")
     missing = [area for area in WINDOWS if not (data/f"{area}.geojson").exists()]
     for area in missing:
         subprocess.run([sys.executable, "pilot.py", area], check=True)
     for stage in ("terrain", "drainage"):
-        if missing or any(not (data/f"{a}.{stage}.geojson").exists() for a in WINDOWS):
+        def stale(area):
+            derived = data/f"{area}.{stage}.geojson"
+            return not derived.exists() or derived.stat().st_mtime < (data/f"{area}.geojson").stat().st_mtime
+        if missing or any(stale(a) for a in WINDOWS):
             subprocess.run([sys.executable, f"{stage}.py"], check=True)
     with open("events.csv", newline="") as stream:
         for event in csv.DictReader(stream):

@@ -196,3 +196,39 @@ def set_dataset(storm:str,enabled:bool,user=Depends(admin)):
         else:
             db.execute("INSERT OR IGNORE INTO hidden VALUES(?)",(storm,))
     return {"ok":True}
+
+
+_setup = None
+
+
+def enable_setup():
+    global _setup
+    with store() as db:
+        if db.execute("SELECT 1 FROM users").fetchone():
+            _setup = None
+            return None
+    code = secrets.token_urlsafe(18)
+    _setup = (token_hash(code), time.monotonic()+1800)
+    return code
+
+
+class FirstAdmin(BaseModel):
+    code: SecretStr
+    password: SecretStr = Field(min_length=12, max_length=256)
+
+
+@router.get("/setup")
+def setup_state():
+    return {"required": _setup is not None}
+
+
+@router.post("/setup")
+def initialize(item: FirstAdmin):
+    global _setup
+    pending = _setup
+    if not pending or time.monotonic() >= pending[1] or not secrets.compare_digest(
+            pending[0], token_hash(item.code.get_secret_value())):
+        raise HTTPException(403, "Invalid or expired setup code. Check the Compose terminal.")
+    create(Account(name="admin", role="admin", password=item.password), bootstrap=True)
+    _setup = None
+    return {"ok": True}

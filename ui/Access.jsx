@@ -45,16 +45,48 @@ export function Management({user}){
  {user.name!==u.name&&<button onClick={()=>manage('users/'+u.name+'?active='+!u.active,{})}>{u.active?'Disable':'Enable'}</button>}</div>)}</>}
  </section>
 }
+function FirstRun({done}){
+ const [message,say]=useState('')
+ async function setup(e){
+  e.preventDefault()
+  const {code,password,confirm}=Object.fromEntries(new FormData(e.currentTarget))
+  if(password!==confirm){say('Passwords must match.');return}
+  try{
+   await call('setup',{code:code.trim(),password})
+   done()
+  }catch(error){say(error.message)}
+ }
+ return <div className="entry"><Welcome/><div className="sign"><div className="accounts login">
+  <small>FIRST LAUNCH</small><h1>Set up admin</h1>
+  <p>Enter the temporary code from the Docker Compose terminal. Choose a private password for the username admin.</p>
+  <form onSubmit={setup}>
+   <label>Setup code<input name="code" autoComplete="one-time-code" required/></label>
+   <label>New password (12–256 characters)<input type="password" name="password" minLength="12" maxLength="256" required autoComplete="new-password"/></label>
+   <label>Confirm password<input type="password" name="confirm" required autoComplete="new-password"/></label>
+   <button>Create administrator</button>
+  </form><p role="alert">{message}</p>
+ </div></div></div>
+}
 export default function Access({children}){
+ const [first,setFirst]=useState(false)
  const [user,set]=useState(undefined),[note,say]=useState('')
  useEffect(()=>{
   let active=true
-  const check=()=>call('me').then(u=>{if(active)set(u)}).catch(()=>{if(active)set(null)})
+  async function check(){
+   try{
+    const u=await call('me')
+    if(active){setFirst(false);set(u)}
+   }catch{
+    const state=await call('setup').catch(()=>({required:false}))
+    if(active){setFirst(state.required);set(null)}
+   }
+  }
   check()
   const id=setInterval(check,30000)
   return ()=>{active=false;clearInterval(id)}
  },[])
  if(user===undefined)return <article>Checking session…</article>
+ if(first)return <FirstRun done={()=>{setFirst(false);say('Administrator created. Sign in as admin.')}}/>
  if(!user)return <div className="entry"><Welcome/><div className="sign"><div className="accounts login"><small>LOCAL WORKSPACE</small><h1>Sign in</h1><p>Use the account assigned to you by your administrator.</p>
  <Credentials submit={async body=>{try{set(await call('login',body));say('');return true}catch(e){say(e.message)}}}/>
  <p role="alert">{note}</p></div></div></div>

@@ -1,0 +1,12 @@
+**
+!Dockerfile
+!requirements.txt
+!*.py
+!events.csv
+!reports.csv
+!package.json
+!package-lock.json
+!ui/
+!ui/**
+test_*.py
+auth_fixture.py

@@ -1,7 +1,28 @@
 # Drainwise AI
 [Six-phase plan](PLAN.md) • Phase 1, Chennai GIS review
 
-## React dashboard and FastAPI
+## Start with Docker Desktop
+
+From the repository root, with Docker Desktop running in Linux container mode, run:
+
+    docker compose up --build
+
+The first build needs internet access. The app downloads Chennai pilot extracts, the terrain tile and four rainfall windows. It then builds the historical feature database. The web server starts when preparation finishes. No API key or .env file is needed for the default pilot.
+
+1. Wait for the **First launch only** message and open http://127.0.0.1:8000 in your browser.
+2. Enter the temporary code printed in your terminal and choose a private password for **admin**. Keep the terminal output private. This code expires in 30 minutes and cannot be reused after setup. If it expires before account creation, run docker compose restart app and check docker compose logs app for the newest code.
+3. Sign in as admin. Use Administration to create the other accounts.
+
+The application binds to the host loopback interface. Keep it local. To change the port, copy .env.example to .env and set DRAINWISE_PORT to a free port. Use the new port in the browser. This does not configure public hosting or TLS.
+
+### Storage and recovery
+
+- Docker uses the pilot_data named volume at /app/data. It is separate from an existing non-Docker data folder. The build excludes local records, photos, secrets and node_modules.
+- Ctrl+C stops the foreground app. Use docker compose up to resume. Rebuilding the image keeps the volume under the same Compose project name. Do not use docker compose down -v unless you intend to delete stored data.
+- For a private backup, stop the app with docker compose stop app, run docker compose cp app:/app/data ./drainwise-backup and then docker compose start app. Store the backup securely. It includes private evidence and account information.
+- If downloads fail, check docker compose logs app and rerun the startup command. Check readiness with docker compose ps and http://127.0.0.1:8000/health. The default container serves the dashboard, simulation, OR-Tools planner and evidence workflow. Optional offline model evaluation and GDAL satellite analysis use the separate local instructions below.
+
+## Start without Docker
 
 With Python 3.10+ and Node.js 20+ with npm installed, run from the repository root in a Python virtual environment:
 
@@ -12,7 +33,7 @@ At first launch the terminal prompts twice for a private 12–256 character pass
 
 Open http://127.0.0.1:8000 for the dashboard or /docs for the API. First launch downloads npm dependencies, three OSM extracts, the elevation tile and four ERA5 windows. Rerun after an interrupted download. Existing generated inputs are reused. After updating an extract manually, rerun terrain.py and drainage.py. Run npm ci after changing JS dependencies.
 
-Switch areas, select a mapped feature and explore rainfall by event and hour. Map geometry is a fixed snapshot. This local pilot provides no forecast. Run python -m unittest for tests.
+Switch areas, select a mapped feature and explore rainfall by event and hour. Map geometry is a fixed snapshot. The weather forecast is separate from flood screening. Run python -m unittest for tests.
 
 ## Earlier lightweight atlas
 
@@ -35,10 +56,10 @@ For an offline rerun use e.g. python pilot.py Velachery --input data/Velachery.j
 Data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), provided under [ODbL](https://opendatacommons.org/licenses/odbl/1-0/) via Overpass. The included derived geographic layers, where distributed, are also ODbL. See pilot.py for query filters. Raw and derived data stay out of Git.
 
 ## Optional PostGIS staging
-Create a local .env containing POSTGRES_PASSWORD set to a private random value. With Docker Compose:
+This optional service reads geographic extracts from the host data folder. It does not replace the dashboard SQLite stores. If using Docker-generated layers, first copy each required file to the host, for example docker compose cp app:/app/data/Velachery.geojson ./data/Velachery.geojson after creating the data directory. Set POSTGRES_PASSWORD to a private random value in .env and run:
 
-    docker compose up -d --wait
-    docker compose exec -T db psql -U postgres -d drainwise -v area=Velachery -f /load.sql
+    docker compose --profile postgis up -d --wait db
+    docker compose --profile postgis exec -T db psql -U postgres -d drainwise -v area=Velachery -f /load.sql
 
 Repeat the second command for each remaining area. Use only trusted generated files. Loads are transactional and skip existing snapshot IDs. Keep estimated and verified observations separate by evidence and source. Check channel identity before attaching observations. Review the summarized counts against the importer.
 

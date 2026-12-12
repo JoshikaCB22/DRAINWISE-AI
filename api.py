@@ -116,3 +116,10 @@ def weather(area: str):
 @app.post("/api/optimize", dependencies=[Depends(accounts.staff)])
 def plan(scenario: Scenario):
     return optimize(scenario)
+
+
+@app.get("/health")
+def health():
+    if not all((ROOT/"dist"/name).is_file() for name in ("main.js","main.css")):
+        raise HTTPException(503, "Bundle missing")
+    return {"status":"ready"}
