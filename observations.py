@@ -9,7 +9,8 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException, Response
+import accounts
+from fastapi import Depends, APIRouter, HTTPException, Response
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field, HttpUrl, ConfigDict
 
@@ -29,8 +30,12 @@ def database():
             id INTEGER PRIMARY KEY, segment_id TEXT, snapshot TEXT, observed_utc TEXT,
             outcome TEXT, source_url TEXT, depth_cm REAL, photo BLOB,
             status TEXT DEFAULT 'pending', reviewer TEXT, independent_verifier TEXT)""")
-        db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS unique_active
-            ON observations(segment_id,observed_utc) WHERE status!='rejected'""")
+        db.execute("BEGIN IMMEDIATE")
+        if "submitted_by" not in {r[1] for r in db.execute("PRAGMA table_info(observations)")}:
+            db.execute("ALTER TABLE observations ADD COLUMN submitted_by TEXT")
+            db.execute("DROP INDEX IF EXISTS unique_active")
+        db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS unique_active ON observations(segment_id,observed_utc)
+            WHERE status!='rejected' AND submitted_by IS NOT NULL""")
         yield db
 
 
@@ -46,7 +51,7 @@ class Record(BaseModel):
 
 
 class Decision(BaseModel):
-    identity: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$")
+    model_config = ConfigDict(extra="forbid")
     action: Literal["approve", "reject"]
     stage: Literal["pending", "reviewed"]
     geometry_checked: bool
@@ -70,7 +75,9 @@ def clean_photo(encoded):
 
 
 @router.post("", status_code=201)
-def submit(item: Record):
+def submit(item: Record, user=Depends(accounts.submitter)):
+    if not accounts.intake():
+        raise HTTPException(409, "Observation intake is paused")
     area = item.segment_id.split("/")[0]
     if area not in WINDOWS:
         raise HTTPException(422, "Unknown pilot area")
@@ -94,34 +101,36 @@ def submit(item: Record):
     try:
         with database() as db:
             row = db.execute("""INSERT INTO observations
-                (segment_id,snapshot,observed_utc,outcome,source_url,depth_cm,photo)
-                VALUES (?,?,?,?,?,?,?)""", (item.segment_id, item.snapshot,
+                (segment_id,snapshot,observed_utc,outcome,source_url,depth_cm,photo,submitted_by)
+                VALUES (?,?,?,?,?,?,?,?)""", (item.segment_id, item.snapshot,
                 stamp.astimezone(timezone.utc).isoformat(), item.outcome,
-                str(url) if url else None, item.depth_cm, photo))
+                str(url) if url else None, item.depth_cm, photo, user["name"]))
             return {"id": row.lastrowid}
     except sqlite3.IntegrityError as exc:
         raise HTTPException(409, "An observation already exists at this segment and time.") from exc
 
 
 @router.get("")
-def records():
+def records(user=Depends(accounts.current)):
     with database() as db:
-        return [dict(r) for r in db.execute("""SELECT id,segment_id,snapshot,observed_utc,
+        return [dict(r) for r in db.execute("""SELECT id,submitted_by,segment_id,snapshot,observed_utc,
             source_url,outcome,depth_cm,status,reviewer,independent_verifier,
-            photo IS NOT NULL AS has_photo FROM observations ORDER BY id DESC""")]
+            photo IS NOT NULL AS has_photo FROM observations WHERE ? OR submitted_by=? ORDER BY id DESC""",
+            (user["role"]!="investigator",user["name"]))]
 
 
 @router.get("/{key}/photo")
-def photo(key: int):
+def photo(key: int, user=Depends(accounts.current)):
     with database() as db:
-        row = db.execute("SELECT photo FROM observations WHERE id=?", (key,)).fetchone()
+        row = db.execute("SELECT photo FROM observations WHERE id=? AND (? OR submitted_by=?)",
+                         (key,user["role"]!="investigator",user["name"])).fetchone()
         if not row or not row[0]:
             raise HTTPException(404, "Photo unavailable")
         return Response(row[0], media_type="image/jpeg", headers={"Cache-Control":"no-store"})
 
 
 @router.post("/{key}/review")
-def review(key: int, decision: Decision):
+def review(key: int, decision: Decision, user=Depends(accounts.staff)):
     if decision.action == "approve" and not decision.geometry_checked:
         raise HTTPException(422, "Confirm the source, time and historical geometry.")
     first = decision.stage == "pending"
@@ -129,8 +138,8 @@ def review(key: int, decision: Decision):
     status = "rejected" if decision.action == "reject" else ("reviewed" if first else "approved")
     with database() as db:
         updated = db.execute(f"""UPDATE observations SET {field}=?,status=? WHERE id=? AND status=?
-            AND lower(coalesce(reviewer,''))!=lower(?)""",
-            (decision.identity, status, key, decision.stage, decision.identity))
+            AND submitted_by IS NOT NULL AND submitted_by!=? AND lower(coalesce(reviewer,''))!=lower(?)""",
+            (user["name"], status, key, decision.stage, user["name"], user["name"]))
         if not updated.rowcount:
             raise HTTPException(409, "Use a different reviewer or refresh the review queue.")
     return {"status": status}
@@ -146,10 +155,10 @@ def label_csv(rows):
 
 
 @router.get("/labels.csv")
-def export():
+def export(user=Depends(accounts.staff)):
     if not (DATA/"features.sqlite").is_file():
         raise HTTPException(409, "Build the four-event feature database first.")
-    approved = [r for r in records() if r["status"] == "approved"]
+    approved = [r for r in records(user) if r["status"] == "approved" and r["submitted_by"]]
     accepted, seen = [], set()
     try:
         with closing(sqlite3.connect((DATA/"features.sqlite").as_uri()+"?mode=ro", uri=True)) as db:

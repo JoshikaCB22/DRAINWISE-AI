@@ -1,3 +1,4 @@
+from auth_fixture import as_user
 import unittest
 from datetime import datetime, timezone
 from unittest.mock import patch
@@ -35,6 +36,7 @@ class Weather(unittest.TestCase):
                 parse(self.raw, self.now)
 
     def test_outage(self):
+        as_user(self)
         with patch("api.get_weather", side_effect=TimeoutError()), TestClient(app) as client:
             self.assertEqual(client.get("/api/weather/unknown").status_code, 404)
             self.assertEqual(client.get("/api/weather/Velachery").status_code, 503)

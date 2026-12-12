@@ -5,7 +5,9 @@ from pathlib import Path
 from itertools import pairwise
 from features import project, midpoint, context
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Depends
+from fastapi.responses import JSONResponse
+import accounts
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -19,6 +21,22 @@ ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 app = FastAPI(title="Drainwise AI | Historical pilot")
 app.include_router(router)
+app.include_router(accounts.router)
+
+
+@app.middleware("http")
+async def local_only(request, call_next):
+    origin = request.headers.get("origin")
+    if request.url.hostname not in ("localhost","127.0.0.1","testserver") or (
+            request.method != "GET" and origin and origin != str(request.base_url).rstrip("/")):
+        return JSONResponse({"detail":"Local requests only"},status_code=403)
+    result = await call_next(request)
+    if request.url.path.startswith("/api/"):
+        result.headers["Cache-Control"] = "no-store"
+    return result
+
+
+
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.mount("/assets", StaticFiles(directory=ROOT/"dist", check_dir=False), name="assets")
 
@@ -35,17 +53,20 @@ def validate(area):
         raise HTTPException(404, "Unknown pilot area")
 
 
-@app.get("/api/areas")
+@app.get("/api/areas", dependencies=[Depends(accounts.current)])
 def areas():
     return list(WINDOWS)
 
 
-@app.get("/api/rain/{area}")
+@app.get("/api/rain/{area}", dependencies=[Depends(accounts.current)])
 def rain(area: str):
     validate(area)
     events = []
+    enabled = accounts.dataset_settings()
     with (ROOT/"events.csv").open(newline="") as stream:
         for event in csv.DictReader(stream):
+            if not enabled[event["storm"]]:
+                continue
             file = DATA / f"rain_{event['start']}_{event['end']}.csv"
             if not file.exists():
                 continue
@@ -55,12 +76,12 @@ def rain(area: str):
                          for r in csv.DictReader(rows) if r["area"] == area]
             if hours:
                 events.append(dict(**event, hours=hours))
-    if not events:
+    if not events and not any(DATA.glob("rain_*.csv")):
         raise HTTPException(503, "Generate rainfall files with rainfall.py")
     return events
 
 
-@app.get("/api/map/{area}")
+@app.get("/api/map/{area}", dependencies=[Depends(accounts.current)])
 def layers(area: str):
     validate(area)
     try:
@@ -83,7 +104,7 @@ def layers(area: str):
     return dict(roads=roads, network=network, snapshot=dates.pop(), bounds=WINDOWS[area])
 
 
-@app.get("/api/weather/{area}")
+@app.get("/api/weather/{area}", dependencies=[Depends(accounts.current)])
 def weather(area: str):
     validate(area)
     try:
@@ -92,6 +113,6 @@ def weather(area: str):
         raise HTTPException(503, "Weather unavailable or outdated") from exc
 
 
-@app.post("/api/optimize")
+@app.post("/api/optimize", dependencies=[Depends(accounts.staff)])
 def plan(scenario: Scenario):
     return optimize(scenario)

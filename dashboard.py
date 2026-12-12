@@ -34,5 +34,7 @@ def prepare():
 if __name__ == "__main__":
     import uvicorn
     os.chdir(Path(__file__).resolve().parent)
+    from accounts import setup
+    setup()
     prepare()
     uvicorn.run("api:app", host="127.0.0.1", port=8000)

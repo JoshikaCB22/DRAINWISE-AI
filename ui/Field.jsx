@@ -21,7 +21,7 @@ async function encode(file){
  })
 }
 
-export default function Field({map,road,setRoad}){
+export default function Field({map,road,setRoad,user}){
  const [rows,update]=useState([]),[note,say]=useState(''),[busy,lock]=useState(false)
  const [filter,choose]=useState('open')
  const street=map.roads.find(f=>f.id===road)
@@ -48,7 +48,7 @@ export default function Field({map,road,setRoad}){
   e.preventDefault()
   const f=new FormData(e.currentTarget),action=e.nativeEvent.submitter.value
   run(async()=>{
-   const result=await request('/'+r.id+'/review',{action,stage:r.status,identity:f.get('identity'),geometry_checked:f.has('checked')})
+   const result=await request('/'+r.id+'/review',{action,stage:r.status,geometry_checked:f.has('checked')})
    return 'Record '+r.id+' · '+(await result.json()).status
   })
  }
@@ -61,6 +61,7 @@ export default function Field({map,road,setRoad}){
  const visible=rows.filter(r=>filter==='all'||(filter==='open'?['pending','reviewed'].includes(r.status):filter===r.status))
  return <section className="field">
   <h2>Field observations</h2>
+  {user.role!=='officer'&&<>
   <p>Select a road on the map or below. Use the actual time in India. Only submit evidence you may share. Avoid identifiable faces and personal information.</p>
   <label>Road segment<select aria-label="Road segment" value={road||''} onChange={e=>setRoad(e.target.value)}>
    <option value="">Choose a segment</option>{map.roads.map(f=><option key={f.id} value={f.id}>{f.properties.name||'Unnamed'} · {f.id}</option>)}
@@ -74,9 +75,10 @@ export default function Field({map,road,setRoad}){
    <button disabled={busy}>Save observation</button>
   </form>}
   <p>Attach a photo or provide an HTTPS link. Photos stay in the local project database. The ML export requires an HTTPS link, two reviews and an exact UTC hour (half past the hour in IST) covered by the event dataset. Never round an observation time.</p>
-  <div className="line"><h2>Review queue · all areas</h2>
+  </>}
+  <div className="line"><h2>{user.role==='investigator'?'My submissions':'Review queue · all areas'}</h2>
    <div className="actions"><button disabled={busy} onClick={()=>run(async()=>'Queue refreshed')}>Refresh</button>
-   <button disabled={busy} onClick={()=>run(download)}>Export ML labels</button></div></div>
+   {user.role!=='investigator'&&<button disabled={busy} onClick={()=>run(download)}>Export ML labels</button>}</div></div>
   <select aria-label="Review status" value={filter} onChange={e=>choose(e.target.value)}>
    <option value="open">Pending either review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All records</option>
   </select>
@@ -89,8 +91,9 @@ export default function Field({map,road,setRoad}){
    {r.source_url&&<> · <a target="_blank" rel="noreferrer" href={r.source_url}>Evidence source</a></>}
    {!!r.has_photo&&<img loading="lazy" alt="Observation evidence" src={base+'/'+r.id+'/photo'}/>}
    {r.reviewer&&<p>First review · {r.reviewer} {r.independent_verifier&&' · Second review · '+r.independent_verifier}</p>}
-   {['pending','reviewed'].includes(r.status)&&<form onSubmit={e=>decide(e,r)}>
-    <label>{r.status==='pending'?'Reviewer ID':'Independent verifier ID'}<input name="identity" required maxLength="50"/></label>
+   <p>{r.submitted_by?'Submitted by '+r.submitted_by:'Legacy entry · read only'}</p>
+   {user.role!=='investigator'&&r.submitted_by&&user.name!==r.submitted_by&&user.name!==r.reviewer&&['pending','reviewed'].includes(r.status)&&<form onSubmit={e=>decide(e,r)}>
+    <b>Review as {user.name}</b>
     <label><input type="checkbox" name="checked"/> I checked the evidence, time, outcome and historical road geometry.</label>
     <div className="actions"><button disabled={busy} value="approve">{r.status==='pending'?'Confirm review':'Approve'}</button>
     <button disabled={busy} value="reject">Reject</button></div></form>}

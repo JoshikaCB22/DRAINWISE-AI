@@ -114,3 +114,12 @@ section p{margin-bottom:10px}
 .evidence{padding:14px;background:#edf6f6;border-radius:12px;margin-top:12px}
 .field [role=status]:not(:empty){background:#fff1d1;padding:10px;color:#654505}
 @media(max-width:800px){.field form{grid-template-columns:1fr}}
+.accounts{padding:14px;background:white;overflow-wrap:anywhere}
+.accounts.login{max-width:400px;margin:10vh auto;padding:28px;border-radius:14px}
+.userbar{padding:10px max(4vw,calc(50vw - 630px))}
+.accounts form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));align-items:end;gap:12px;margin:16px 0}
+.accounts input,.accounts select,.accounts button{display:block;width:100%;margin-top:4px;font:inherit;border:1px solid #b2c8cd;border-radius:7px;padding:9px;min-width:0}
+.accounts button{background:#096d64;color:white;cursor:pointer;width:auto}
+.accounts summary{cursor:pointer;color:#096d64;font-weight:600}
+.member{border-bottom:1px solid #e1eaef;padding:6px 0}
+.accounts [role=alert]{color:#983628}

@@ -1,3 +1,4 @@
+from auth_fixture import as_user
 import base64
 import io
 import json
@@ -18,11 +19,15 @@ BASE = "/api/observations"
 
 class EvidenceRegister(unittest.TestCase):
     def setUp(self):
+        as_user(self)
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
         temp = TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
+        intake = patch("observations.accounts.intake", return_value=True)
+        intake.start()
+        self.addCleanup(intake.stop)
         override = patch("observations.DATA", self.root)
         override.start()
         self.addCleanup(override.stop)
@@ -42,10 +47,12 @@ class EvidenceRegister(unittest.TestCase):
         """)
 
     def submit(self, **kwargs):
+        as_user(self)
         return self.client.post(BASE,json=self.item | kwargs).status_code
 
     def decide(self, who, stage, action="approve"):
-        return self.client.post(BASE+"/1/review",json=dict(identity=who, stage=stage,
+        as_user(self,who)
+        return self.client.post(BASE+"/1/review",json=dict(stage=stage,
             action=action, geometry_checked=True)).status_code
 
     def test_export(self):

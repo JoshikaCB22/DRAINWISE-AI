@@ -8,6 +8,8 @@ With Python 3.10+ and Node.js 20+ with npm installed, run from the repository ro
     python -m pip install -r requirements.txt
     python dashboard.py
 
+At first launch the terminal prompts twice for a private 12–256 character password for the username **admin**. Input stays hidden. There is no default password. If starting uvicorn directly, run python accounts.py beforehand.
+
 Open http://127.0.0.1:8000 for the dashboard or /docs for the API. First launch downloads npm dependencies, three OSM extracts, the elevation tile and four ERA5 windows. Rerun after an interrupted download. Existing generated inputs are reused. After updating an extract manually, rerun terrain.py and drainage.py. Run npm ci after changing JS dependencies.
 
 Switch areas, select a mapped feature and explore rainfall by event and hour. Map geometry is a fixed snapshot. This local pilot provides no forecast. Run python -m unittest for tests.
@@ -169,7 +171,7 @@ These thresholds illustrate a configurable research question. They have no calib
 
 Scroll below the simulation to compare input coverage and review counts for the same scenario across all pilot windows. Search by road name or segment ID and filter by coverage category or area. Review ranks span all windows, ordered by lowest relative elevation first with segment ID as the tie breaker. Filters preserve ranks. These are candidate segments for field review, not verified flood locations. Overlapping extracts may represent parts of the same street.
 
-Download CSV includes all filtered matches, including rows beyond the current page. Print assessment includes area summaries, the scenario, the applied filters and up to the first 20 matches. Choose Save as PDF in the browser to keep a copy. Coverage describes data availability only. This local reporting view has no login or role restrictions. Run node --test ui/report.test.mjs to test ranking and export.
+Download CSV includes all filtered matches, including rows beyond the current page. Print assessment includes area summaries, the scenario, the applied filters and up to the first 20 matches. Choose Save as PDF in the browser to keep a copy. Coverage describes data availability only. The dashboard exposes reports to officers and administrators. All signed-in users can access the underlying map layers. Run node --test ui/report.test.mjs to test ranking and export.
 
 ## Offline ML evaluation
 
@@ -193,6 +195,20 @@ The local data/evaluation.json report compares Random Forest and XGBoost with a 
 
 Run python dashboard.py on localhost. Select a road on the map or use the segment dropdown. Record the actual observation time in IST, flooded or dry condition and optional depth in centimetres. Provide an HTTPS evidence URL or a JPEG/PNG photo (up to 5 MB and 20 megapixels). The app re-encodes a resized JPEG for review. Retain the original privately. Use consented, non-identifying images only.
 
-Records and photo copies persist in data/observations.sqlite outside the regenerated feature database. Back up this file privately. The queue spans all areas. Check the evidence, time, outcome and historical road alignment before confirming. A different reviewer ID must complete approval. Reject incorrect pending entries and resubmit corrected observations. Final decisions are locked. Identities are self-declared. Keep this prototype on a trusted local machine because it has no authentication or access controls.
+Records and photo copies persist in data/observations.sqlite outside the regenerated feature database. Back up this file privately. The queue spans all areas. Check the evidence, time, outcome and historical road alignment before confirming. A different reviewer ID must complete approval. Reject incorrect pending entries and resubmit corrected observations. Final decisions are locked. Reviews use signed-in accounts. Older observations with no authenticated submitter are read-only and excluded from ML export.
 
 Export ML labels downloads verified.csv for approved records passing the individual checks in ml.py. Build the four-event database first. Photo-only observations, times outside the event coverage, mismatched snapshots, missing preceding rainfall and non-hourly UTC timestamps cannot be exported. For example, 12:30 IST is 07:00 UTC. Never adjust actual time to force a match. Retain new events for later coverage expansion. Run python ml.py --labels PATH_TO_CSV to check whether the export also meets the training split requirements. Approval never triggers training.
+
+## Local access controls
+
+Use the administrator panel to create separate accounts for each participant. Keep the host and data directory private. Login sessions last up to eight hours. Disabling a user revokes their sessions. Sign out on shared machines.
+
+| Account | Access |
+|---|---|
+| Administrator | Manage account activation, historical rainfall visibility and submission availability. Submit, review, optimize and export. |
+| Municipal officer | Inspect submissions and photos, review evidence, run optimization and export approved records and reports. |
+| Field investigator | View the map and weather, submit observations and inspect personal submissions. |
+
+Approval requires two separate reviewer accounts in addition to the submitter. Give accounts to distinct people. The app cannot confirm real-world identity. Back up data/accounts.sqlite and data/observations.sqlite together. Do not delete accounts.sqlite to reset a password. The accounts and observation histories are linked by username.
+
+This is a local HTTP pilot. The original serve.py map preview remains separate and unauthenticated. It serves geographical layers only. Keep the pilot on loopback. Public deployment needs a separate security review, TLS, secure cookie settings and an account recovery process.

@@ -1,3 +1,4 @@
+from auth_fixture import as_user
 import unittest
 from fastapi.testclient import TestClient
 from api import app
@@ -36,6 +37,7 @@ class Planning(unittest.TestCase):
         self.assertIsNone(p["selected"])
 
     def test_validation(self):
+        as_user(self)
         with TestClient(app) as client:
             for invalid in [dict(area=-1), dict(budget=-1), dict(target=101), dict(cost=10)]:
                 self.assertEqual(client.post("/api/optimize",json=self.inputs | invalid).status_code,422)

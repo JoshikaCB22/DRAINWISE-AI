@@ -1,3 +1,4 @@
+import Access from './Access'
 import Field from './Field'
 import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
@@ -86,7 +87,7 @@ function Rain({event}){
  </>
 }
 
-function Dashboard({area}){
+function Dashboard({area,user}){
  const [road,setRoad]=useState(null)
  const [v,setScenario]=useState(initial)
  const [data,set]=useState(null),[error,fail]=useState(''),[storm,choose]=useState('michaung')
@@ -104,21 +105,21 @@ function Dashboard({area}){
  {!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  <Weather area={area}/>
  <main><Atlas onRoad={setRoad} data={map} v={v} set={setScenario}/><section><h2>Historical rainfall</h2>
- <select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
- <Rain key={event.storm} event={event}/></section></main>
- <Field map={map} road={road} setRoad={setRoad}/>
- <Scenario v={v} set={setScenario}/>
- <Report area={area} map={map} v={v} get={get}/>
+ {event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
+ <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section></main>
+ <Field user={user} map={map} road={road} setRoad={setRoad}/>
+ {user.role!=='investigator'&&<><Scenario v={v} set={setScenario}/>
+ <Report area={area} map={map} v={v} get={get}/></>}
  <footer>For historical rainfall, all three areas share one ERA5 grid cell. Changing the hour affects rainfall only. Channel proximity does not establish drainage capacity. Incomplete coverage includes edge segments. Buildings and trees can affect these estimates.</footer>
  </>
 }
 
-function App(){
+function App({user}){
  const [areas,list]=useState([]),[area,select]=useState('Velachery'),[error,fail]=useState('')
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
  return <><header><div><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">{[6,14,22].map(y=><path key={y} stroke="#37ddc7" strokeWidth="3" fill="none" d={'M1 '+y+' q8 -7 16 0 t16 0'}/>)}</svg>Drainwise AI</div><span>CHENNAI &nbsp; / &nbsp; PILOT NETWORK</span></header>
  <article><div className="line title"><div><h1>Chennai drainage atlas</h1><p>Model weather, historical rainfall and terrain estimates. No live flood warnings.</p></div>
  <select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select></div>
- {error||<Dashboard key={area} area={area}/>}</article></>
+ {error||<Dashboard user={user} key={area} area={area}/>}</article></>
 }
-createRoot(document.getElementById('root')).render(<App/>)
+createRoot(document.getElementById('root')).render(<Access>{user=><App user={user}/>}</Access>)

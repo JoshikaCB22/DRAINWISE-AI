@@ -1,3 +1,4 @@
+from auth_fixture import as_user
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,6 +11,10 @@ from api import app
 
 class DashboardAPI(unittest.TestCase):
     def setUp(self):
+        as_user(self)
+        settings = patch("accounts.dataset_settings",return_value={k:True for k in ["jan2021","nov2021","michaung","oct2024"]})
+        settings.start()
+        self.addCleanup(settings.stop)
         self.client = TestClient(app)
         self.addCleanup(self.client.close)
 
