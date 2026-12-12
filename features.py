@@ -5,7 +5,7 @@ import json
 import math
 import sqlite3
 from contextlib import closing
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 
@@ -64,10 +64,12 @@ CREATE TABLE reports(report_id INTEGER PRIMARY KEY, area TEXT, storm TEXT,
 CREATE TABLE review(report_id INTEGER REFERENCES reports, id TEXT, snapshot TEXT, area TEXT,
  FOREIGN KEY(id,snapshot,area) REFERENCES streets(id,snapshot,area),
  PRIMARY KEY(report_id,id));
-CREATE VIEW street_hour AS SELECT s.*, r.end_utc,r.end_ist,r.model,r.grid_lat,r.grid_lon,
+CREATE TABLE periods(storm TEXT PRIMARY KEY, start_day TEXT, end_day TEXT);
+CREATE VIEW street_hour AS SELECT s.*, p.storm, r.end_utc,r.end_ist,r.model,r.grid_lat,r.grid_lon,
  r.precip_1h_mm,r.precip_3h_mm,r.precip_6h_mm,
  s.grade_pct IS NULL AS grade_missing, r.precip_6h_mm IS NULL AS rain_incomplete
- FROM streets s JOIN rainfall r USING(area);
+ FROM streets s JOIN rainfall r USING(area)
+ LEFT JOIN periods p ON substr(r.end_ist,1,10) BETWEEN p.start_day AND p.end_day;
 """
 
 
@@ -126,15 +128,42 @@ def rain_rows(stream):
         raise ValueError("Missing or duplicate pilot hours")
 
 
-def build(db, folder, rain):
+def import_events(db, folder, manifest):
+    periods = {}
+    for row in csv.DictReader(manifest):
+        storm = row["storm"].strip()
+        start, end = (date.fromisoformat(row[k]) for k in ("start", "end"))
+        if (not storm or storm in periods or end < start or
+                any(start <= b and end >= a for a, b in periods.values())):
+            raise ValueError("Invalid, duplicate or overlapping event")
+        periods[storm] = start, end
+        db.execute("INSERT INTO periods VALUES (?,?,?)", (storm, str(start), str(end)))
+        with (folder/f"rain_{start}_{end}.csv").open(newline="", encoding="utf-8") as stream:
+            rows = list(rain_rows(stream))
+        expected = ((end-start).days+1)*24*len(WINDOWS)
+        if len(rows) != expected or any(not start <= date.fromisoformat(r[2][:10]) <= end for r in rows):
+            raise ValueError(f"Wrong rainfall coverage for {storm}")
+        db.executemany("INSERT INTO rainfall VALUES (?,?,?,?,?,?,?,?,?)", rows)
+    if not periods:
+        raise ValueError("Empty event manifest")
+    return periods
+
+
+def build(db, folder, rain, events=None):
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(SCHEMA)
     for area in WINDOWS:
         db.executemany("INSERT INTO streets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                        streets(folder, area))
-    with rain.open(newline="", encoding="utf-8") as stream:
-        db.executemany("INSERT INTO rainfall VALUES (?,?,?,?,?,?,?,?,?)", rain_rows(stream))
+    if events:
+        with events.open(newline="", encoding="utf-8") as stream:
+            periods = import_events(db, folder, stream)
+    else:
+        with rain.open(newline="", encoding="utf-8") as stream:
+            db.executemany("INSERT INTO rainfall VALUES (?,?,?,?,?,?,?,?,?)", rain_rows(stream))
     for i, report in enumerate(json.loads((folder/"review.json").read_bytes()), 1):
+        if events and report["storm"] not in periods:
+            raise ValueError("Report references unknown event")
         db.execute("INSERT INTO reports VALUES (?,?,?,?,?,?,?)",
                    (i, report["area"], report["storm"], report["report_date"],
                     report["road"], report["source"], report["status"]))
@@ -146,12 +175,15 @@ def build(db, folder, rain):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--rain", type=Path, default=Path("data/rain_2023-12-03_2023-12-07.csv"))
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--events", type=Path)
+    mode.add_argument("--rain", type=Path, default=Path("data/rain_2023-12-03_2023-12-07.csv"))
     folder = Path("data")
     tmp = folder/"features.tmp"
     tmp.unlink(missing_ok=True)
     with closing(sqlite3.connect(tmp)) as db:
-        build(db, folder, parser.parse_args().rain)
+        args = parser.parse_args()
+        build(db, folder, args.rain, args.events)
         for row in db.execute("SELECT area,count(*),sum(channels_missing),sum(edge_window) FROM streets GROUP BY area"):
             print("Area, segments, missing channels, boundary flags:", row)
         print("Street-hours:", db.execute("SELECT count(*) FROM street_hour").fetchone()[0])

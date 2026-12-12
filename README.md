@@ -91,3 +91,16 @@ ORDER BY id LIMIT 20;
 - channels_missing means no usable channels in the extract. Both metrics then stay NULL. Zero density only means no mapped length within the disk. edge_window flags disks extending outside the study window. More distant channels outside the extract may also affect nearest distances. These flags and terrain_status indicate limitations, not calibrated confidence.
 - rainfall joins by area in the street_hour view. The key is segment id plus end_utc. Keep shared storm and grid hours together in evaluation. grade_missing and rain_incomplete expose missing grade and six-hour totals.
 - reports and review hold source evidence separately. Only join review for manual checks using id and snapshot. Never use report matches as predictive features or ground truth. The map snapshot postdates the storm. Verify historical conditions before training. No capacity, flood probabilities or dry labels are inferred.
+
+## Four-event historical build
+
+Generate the terrain and drainage layers first. Refresh the [evidence review](HISTORY.md) and fetch each rainfall window once.
+
+    python history.py
+    python rainfall.py --start 2021-01-05 --end 2021-01-07
+    python rainfall.py --start 2021-11-10 --end 2021-11-12
+    python rainfall.py
+    python rainfall.py --start 2024-10-14 --end 2024-10-16
+    python features.py --events events.csv
+
+The last command replaces the single-window SQLite export. It requires distinct, non-overlapping periods with full hourly coverage per area. In street_hour, storm identifies the selected time window for grouping and evaluation. It is NULL in single-file mode. Keep this identifier out of predictor columns. Reports remain separate from the hourly view.
