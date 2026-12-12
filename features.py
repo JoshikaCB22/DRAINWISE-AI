@@ -1,0 +1,158 @@
+"""Build a local, reproducible street-hour view without assigning flood labels."""
+import argparse
+import csv
+import json
+import math
+import sqlite3
+from contextlib import closing
+from datetime import datetime, timedelta
+from itertools import pairwise
+from pathlib import Path
+
+from pilot import WINDOWS
+
+X = 111195 * math.cos(math.radians(13))
+Y = 111195
+R = 250
+
+
+def project(point):
+    return (point[0]-80)*X, (point[1]-13)*Y
+
+
+def midpoint(points):
+    lengths = [math.dist(a, b) for a, b in pairwise(points)]
+    remaining = sum(lengths)/2
+    for (a, b), length in zip(pairwise(points), lengths):
+        if length and remaining <= length:
+            return tuple(x+(y-x)*remaining/length for x, y in zip(a, b))
+        remaining -= length
+    raise ValueError("Collapsed road")
+
+
+def proximity(point, edges):
+    """Nearest finite line distance and length clipped to the local disk."""
+    nearest, total = math.inf, 0
+    for a, b in edges:
+        length = math.dist(a, b)
+        if not length:
+            continue
+        dx, dy = (b[0]-a[0])/length, (b[1]-a[1])/length
+        x, y = point[0]-a[0], point[1]-a[1]
+        along = x*dx+y*dy
+        across = abs(x*dy-y*dx)
+        nearest = min(nearest, math.hypot(across, max(0, -along, along-length)))
+        if across < R:
+            half = math.sqrt(R*R-across*across)
+            total += max(0, min(length, along+half)-max(0, along-half))
+    if math.isinf(nearest):
+        return None, None
+    return round(nearest, 2), round(total*1000/(math.pi*R*R), 5)
+
+
+SCHEMA = """
+CREATE TABLE streets(
+ id TEXT PRIMARY KEY, area TEXT, snapshot TEXT NOT NULL, osm_way INTEGER, name TEXT,
+ lon REAL, lat REAL, length_m REAL, surface_m REAL, relative_m REAL, grade_pct REAL,
+ terrain_status TEXT, channel_distance_m REAL, density_km_km2 REAL,
+ channels_missing INTEGER, edge_window INTEGER, UNIQUE(id,snapshot,area));
+CREATE TABLE rainfall(
+ area TEXT, end_utc TEXT, end_ist TEXT, model TEXT, grid_lat REAL, grid_lon REAL,
+ precip_1h_mm REAL, precip_3h_mm REAL, precip_6h_mm REAL, PRIMARY KEY(area,end_utc));
+CREATE TABLE reports(report_id INTEGER PRIMARY KEY, area TEXT, storm TEXT,
+ report_date TEXT, road TEXT, source TEXT, status TEXT);
+CREATE TABLE review(report_id INTEGER REFERENCES reports, id TEXT, snapshot TEXT, area TEXT,
+ FOREIGN KEY(id,snapshot,area) REFERENCES streets(id,snapshot,area),
+ PRIMARY KEY(report_id,id));
+CREATE VIEW street_hour AS SELECT s.*, r.end_utc,r.end_ist,r.model,r.grid_lat,r.grid_lon,
+ r.precip_1h_mm,r.precip_3h_mm,r.precip_6h_mm,
+ s.grade_pct IS NULL AS grade_missing, r.precip_6h_mm IS NULL AS rain_incomplete
+ FROM streets s JOIN rainfall r USING(area);
+"""
+
+
+def streets(folder, area):
+    def load(suffix):
+        return json.loads((folder/f"{area}{suffix}.geojson").read_bytes())["features"]
+
+    source = {f["id"]: f for f in load("")}
+    edges, roads = [], []
+    for suffix, kind in [(".drainage", "channel"), (".terrain", "road")]:
+        for f in load(suffix):
+            if f["geometry"]["type"] == "Point":
+                continue
+            original = source.pop(f["id"])
+            p = f["properties"]
+            if (p["area"] != area or p["kind"] != kind or f["geometry"] != original["geometry"]
+                    or any(p[k] != v for k, v in original["properties"].items())):
+                raise ValueError(f"Stale {suffix} layer for {area}")
+            points = list(map(project, f["geometry"]["coordinates"]))
+            if kind == "channel":
+                edges.extend(pairwise(points))
+            else:
+                roads.append((f["id"], p, midpoint(points)))
+    if source:
+        raise ValueError(f"Incomplete layers for {area}")
+    south, west, north, east = WINDOWS[area]
+    for key, p, point in roads:
+        lon, lat = 80+point[0]/X, 13+point[1]/Y
+        boundary = min((lon-west)*X, (east-lon)*X, (lat-south)*Y, (north-lat)*Y)
+        dist, density = proximity(point, edges)
+        t = p["terrain"]
+        yield (key, area, p["snapshot"], p["osm_way"], p["name"], lon, lat,
+               t["length_m"], t["surface_m"], t["relative_m"], t["grade_pct"],
+               t["status"], dist, density, dist is None, boundary < R)
+
+
+def rain_rows(stream):
+    times = {area: [] for area in WINDOWS}
+    for row in csv.DictReader(stream):
+        area = row["area"]
+        stamp = datetime.fromisoformat(row["end_utc"])
+        local = datetime.fromisoformat(row["end_ist"])
+        if (stamp.utcoffset() != timedelta(0) or local.utcoffset() != timedelta(hours=5, minutes=30)
+                or stamp != local):
+            raise ValueError("Invalid rainfall timestamp")
+        times[area].append(stamp)
+        amounts = [float(row[k]) if row[k] else None for k in
+                   ("precip_1h_mm", "precip_3h_mm", "precip_6h_mm")]
+        if any(x is not None and (not math.isfinite(x) or x < 0) for x in amounts):
+            raise ValueError("Invalid rainfall")
+        yield (area, stamp.isoformat(), local.isoformat(), row["model"],
+               float(row["grid_lat"]), float(row["grid_lon"]), *amounts)
+    reference = sorted(next(iter(times.values())))
+    if (not reference or any(sorted(t) != reference for t in times.values())
+            or any(b-a != timedelta(hours=1) for a, b in pairwise(reference))):
+        raise ValueError("Missing or duplicate pilot hours")
+
+
+def build(db, folder, rain):
+    db.execute("PRAGMA foreign_keys=ON")
+    db.executescript(SCHEMA)
+    for area in WINDOWS:
+        db.executemany("INSERT INTO streets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                       streets(folder, area))
+    with rain.open(newline="", encoding="utf-8") as stream:
+        db.executemany("INSERT INTO rainfall VALUES (?,?,?,?,?,?,?,?,?)", rain_rows(stream))
+    for i, report in enumerate(json.loads((folder/"review.json").read_bytes()), 1):
+        db.execute("INSERT INTO reports VALUES (?,?,?,?,?,?,?)",
+                   (i, report["area"], report["storm"], report["report_date"],
+                    report["road"], report["source"], report["status"]))
+        for candidate in report["candidates"]:
+            db.execute("INSERT INTO review VALUES (?,?,?,?)",
+                       (i, candidate["id"], candidate["snapshot"], report["area"]))
+    db.commit()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--rain", type=Path, default=Path("data/rain_2023-12-03_2023-12-07.csv"))
+    folder = Path("data")
+    tmp = folder/"features.tmp"
+    tmp.unlink(missing_ok=True)
+    with closing(sqlite3.connect(tmp)) as db:
+        build(db, folder, parser.parse_args().rain)
+        for row in db.execute("SELECT area,count(*),sum(channels_missing),sum(edge_window) FROM streets GROUP BY area"):
+            print("Area, segments, missing channels, boundary flags:", row)
+        print("Street-hours:", db.execute("SELECT count(*) FROM street_hour").fetchone()[0])
+    tmp.replace(folder/"features.sqlite")

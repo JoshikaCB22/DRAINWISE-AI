@@ -66,3 +66,28 @@ Each window has its own undirected NetworkX multigraph. Shared OSM endpoint IDs 
 Lines are sorted by the number of previously connected unordered node pairs separated by deleting that segment. A cut link has no mapped alternative route. This measure depends on map completeness and segmentation. Use it to check connectivity, never to infer hydraulic overload, prioritize construction or estimate flood risk. Flow direction, outlet levels, discharge and capacity need independent evidence. Empty extracts are marked as unknown coverage.
 
 Derived geometry © OpenStreetMap contributors, ODbL.
+
+## Street-hour feature dataset
+
+After generating all three pilot extracts, run these in order with the dependencies above.
+
+    python terrain.py
+    python drainage.py
+    python history.py
+    python rainfall.py
+    python features.py
+
+Use the optional --rain argument with a different generated rainfall CSV. Open data/features.sqlite with a SQLite viewer. This local analytical export is independent of PostGIS. A successful build replaces the previous export.
+
+```sql
+SELECT area, name, end_ist, surface_m, grade_pct, precip_6h_mm,
+       channel_distance_m, density_km_km2, channels_missing, edge_window
+FROM street_hour
+WHERE area = 'Velachery' AND end_ist = '2023-12-04T12:30:00+05:30'
+ORDER BY id LIMIT 20;
+```
+
+- streets stores one row per snapshot segment. Coordinates are the midpoint along the road in a local planar approximation at 13° N. Distances are from that midpoint to the nearest mapped channel polyline in the same extract. Density is mapped channel kilometres clipped to a 250 m disk divided by disk area in square kilometres.
+- channels_missing means no usable channels in the extract. Both metrics then stay NULL. Zero density only means no mapped length within the disk. edge_window flags disks extending outside the study window. More distant channels outside the extract may also affect nearest distances. These flags and terrain_status indicate limitations, not calibrated confidence.
+- rainfall joins by area in the street_hour view. The key is segment id plus end_utc. Keep shared storm and grid hours together in evaluation. grade_missing and rain_incomplete expose missing grade and six-hour totals.
+- reports and review hold source evidence separately. Only join review for manual checks using id and snapshot. Never use report matches as predictive features or ground truth. The map snapshot postdates the storm. Verify historical conditions before training. No capacity, flood probabilities or dry labels are inferred.
