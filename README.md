@@ -1,7 +1,20 @@
 # Drainwise AI
 [Six-phase plan](PLAN.md) • Phase 1, Chennai GIS review
 
-With Python 3.10+ install NetworkX (python -m pip install networkx==3.4.2) for the test suite, then run the following from the extracted project. If data is absent, run the download commands below first.
+## React dashboard and FastAPI
+
+With Python 3.10+ and Node.js 20+ with npm installed, run from the repository root in a Python virtual environment:
+
+    python -m pip install -r requirements.txt
+    python dashboard.py
+
+Open http://127.0.0.1:8000 for the dashboard or /docs for the API. First launch downloads npm dependencies, three OSM extracts, the elevation tile and four ERA5 windows. Rerun after an interrupted download. Existing generated inputs are reused. After updating an extract manually, rerun terrain.py and drainage.py. Run npm ci after changing JS dependencies.
+
+Switch areas, select a mapped feature and explore rainfall by event and hour. Map geometry is a fixed snapshot. This local pilot provides no forecast. Run python -m unittest for tests.
+
+## Earlier lightweight atlas
+
+For the original standalone map use the following commands after generating the pilot layers. Stop the dashboard first because both servers use port 8000.
 
     python -m unittest -v
     python serve.py

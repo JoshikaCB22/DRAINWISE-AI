@@ -1,0 +1,71 @@
+"""Read-only historical pilot API and same-origin dashboard."""
+import json
+import csv
+from pathlib import Path
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
+
+from pilot import WINDOWS
+
+ROOT = Path(__file__).resolve().parent
+DATA = ROOT / "data"
+app = FastAPI(title="Drainwise AI | Historical pilot")
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+app.mount("/assets", StaticFiles(directory=ROOT/"dist", check_dir=False), name="assets")
+
+
+@app.get("/")
+def home():
+    if not (ROOT/"dist/main.js").exists():
+        raise HTTPException(503, "Run npm ci and npm run build first")
+    return FileResponse(ROOT/"ui/index.html")
+
+
+def validate(area):
+    if area not in WINDOWS:
+        raise HTTPException(404, "Unknown pilot area")
+
+
+@app.get("/api/areas")
+def areas():
+    return list(WINDOWS)
+
+
+@app.get("/api/rain/{area}")
+def rain(area: str):
+    validate(area)
+    events = []
+    with (ROOT/"events.csv").open(newline="") as stream:
+        for event in csv.DictReader(stream):
+            file = DATA / f"rain_{event['start']}_{event['end']}.csv"
+            if not file.exists():
+                continue
+            with file.open(newline="") as rows:
+                hours = [dict(time=r["end_ist"], mm=[float(r[k]) if r[k] else None
+                         for k in ("precip_1h_mm", "precip_3h_mm", "precip_6h_mm")])
+                         for r in csv.DictReader(rows) if r["area"] == area]
+            if hours:
+                events.append(dict(**event, hours=hours))
+    if not events:
+        raise HTTPException(503, "Generate rainfall files with rainfall.py")
+    return events
+
+
+@app.get("/api/map/{area}")
+def layers(area: str):
+    validate(area)
+    try:
+        roads = json.loads((DATA/f"{area}.terrain.geojson").read_bytes())["features"]
+        network = json.loads((DATA/f"{area}.drainage.geojson").read_bytes())
+    except FileNotFoundError:
+        raise HTTPException(503, "Generate pilot layers, then run terrain.py and drainage.py")
+    if not roads:
+        raise HTTPException(503, "Road layer empty")
+    dates = {f["properties"]["snapshot"] for f in roads+network["features"]
+             if f["geometry"]["type"] == "LineString"}
+    if len(dates) != 1 or None in dates:
+        raise HTTPException(409, "Rebuild layers from the same OSM snapshot")
+    return dict(roads=roads, network=network, snapshot=dates.pop(), bounds=WINDOWS[area])

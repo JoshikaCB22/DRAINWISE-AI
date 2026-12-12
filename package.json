@@ -1,0 +1,1 @@
+{"name":"drainwise-pilot","private":true,"scripts":{"build":"esbuild ui/main.jsx --bundle --minify --loader:.png=dataurl --outdir=dist"},"dependencies":{"react":"18.3.1","react-dom":"18.3.1","leaflet":"1.9.4"},"devDependencies":{"esbuild":"0.25.12"}}
