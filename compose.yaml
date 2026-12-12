@@ -1,0 +1,17 @@
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: drainwise
+    volumes:
+      - records:/var/lib/postgresql/data
+      - ./data:/extracts:ro
+      - ./load.sql:/load.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d drainwise -h localhost"]
+      interval: 3s
+      retries: 30
+      timeout: 3s
+volumes:
+  records:
