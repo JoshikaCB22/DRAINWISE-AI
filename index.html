@@ -13,13 +13,14 @@ a{color:inherit}footer{font-size:14px;line-height:1.7}#detail{font-weight:600}
 </style>
 <header><strong>DRAINWISE AI</strong> CHENNAI &nbsp; / &nbsp; GIS PILOT</header>
 <section><h1>Street & channel atlas</h1><select aria-label="Study area" id="area"><option>Velachery</option><option>Pallikaranai</option><option>Madipakkam</option></select></section>
-<section><span id="status" role="status"></span><label><input id="roads" type="checkbox" checked> Show roads</label><label><input id="terrain" type="checkbox"> Review terrain</label></section>
+<section><span id="status" role="status"></span><label><input id="roads" type="checkbox" checked> Show roads</label><label><input id="terrain" type="checkbox"> Review terrain</label><label><input id="drainage" type="checkbox"> Drainage network</label></section>
 <canvas aria-label="Roads in grey and mapped channels in turquoise"></canvas>
 <p id="detail">Select a segment to inspect its source.</p>
-<footer>Turquoise lines show mapped waterways. Terrain view shows roads only. Amber indicates a surface at least 2 m below nearby samples. Buildings and trees can affect estimates. Coverage is incomplete. No flood forecasts or confirmed flow directions.<br>
+<footer>Turquoise lines show mapped waterways. In network view, gold dots mark junctions and white dots mark mapped endpoints. Terrain view shows roads only. Amber indicates a surface at least 2 m below nearby samples. Buildings and trees can affect estimates. Coverage is incomplete. No flood forecasts or confirmed flow directions.<br>
 © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors · ODbL</a></footer>
 <script>
 const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+const drainage=document.querySelector('#drainage')
 const terrain=document.querySelector('#terrain')
 const area=document.querySelector('#area'),roads=document.querySelector('#roads')
 const statusLine=document.querySelector('#status'),detail=document.querySelector('#detail')
@@ -28,11 +29,21 @@ function draw(){
  const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2
  paths=[]
  if(!features.length)return
- const points=features.flatMap(f=>f.geometry.coordinates)
+ const points=features.flatMap(f=>f.geometry.type==='Point'?[f.geometry.coordinates]:f.geometry.coordinates)
  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
  const left=Math.min(...xs),right=Math.max(...xs),top=Math.max(...ys),bottom=Math.min(...ys)
  const scale=Math.min((w-40)/((right-left)*.974),(h-40)/(top-bottom))
  for(const f of features){
+  if(f.geometry.type==='Point'){
+   if(f.properties.kind==='continuation')continue
+   const [x,y]=f.geometry.coordinates
+   const dot=new Path2D()
+   dot.arc(w/2+(x-(left+right)/2)*scale*.974,h/2+((top+bottom)/2-y)*scale,9,0,2*Math.PI)
+   ctx.fillStyle=f.properties.kind==='junction'?'#ffc464':'white'
+   ctx.fill(dot)
+   paths.push([dot,{...f.properties,node:f.id}])
+   continue
+  }
   const water=f.properties.kind==='channel'
   if(!water&&!roads.checked)continue
   const path=new Path2D()
@@ -50,9 +61,17 @@ async function load(){
  statusLine.textContent='Loading…'
  detail.textContent='Select a segment to inspect its source.'
  try{
-  const response=await fetch('data/'+area.value+(terrain.checked?'.terrain':'')+'.geojson')
+  const response=await fetch('data/'+area.value+(drainage.checked?'.drainage':terrain.checked?'.terrain':'')+'.geojson')
   const data=await response.json()
   if(id!==request)return
+  if(drainage.checked){
+   const s=data.summary
+   features=data.features
+   statusLine.textContent=s.segments?s.segments+' segments · '+s.components+' groups · '+s.junctions+' junctions · '+s.endpoints+' endpoints':'No mapped channels in this extract'
+   detail.textContent=s.segments?'Select a line or dot. Connectivity alone cannot establish capacity.':'Drainage coverage is unknown. Field verification needed.'
+   draw()
+   return
+  }
   features=data.features.sort((a,b)=>b.properties.kind.localeCompare(a.properties.kind))
   const channels=features.filter(f=>f.properties.kind==='channel').length
   if(terrain.checked){
@@ -60,7 +79,7 @@ async function load(){
    statusLine.textContent=features.filter(f=>f.properties.terrain.low_candidate).length+' relative lows across '+features.length+' segments'
   }else statusLine.textContent=(features.length-channels)+' road segments · '+channels+' channel segments · '+features[0].properties.snapshot.slice(0,10)
   draw()
- }catch{if(id===request)statusLine.textContent=terrain.checked?'Run python terrain.py after generating all pilot layers':'Extract unavailable. Run python pilot.py '+area.value}
+ }catch{if(id===request)statusLine.textContent=drainage.checked?'Run python drainage.py after downloading pilot layers':terrain.checked?'Run python terrain.py after generating all pilot layers':'Extract unavailable. Run python pilot.py '+area.value}
 }
 canvas.onclick=e=>{
  ctx.lineWidth=18
@@ -69,12 +88,21 @@ canvas.onclick=e=>{
  const p=hit[1]
  detail.textContent=(p.name||'Unnamed '+p.kind)+' · '
  const link=document.createElement('a')
+ if(p.node){
+  detail.textContent=p.kind+' · '+p.degree+' connections · '+(p.outside_window?'outside pilot window · ':'')
+  link.href='https://www.openstreetmap.org/node/'+p.node
+  link.textContent='OSM node '+p.node
+  detail.append(link)
+  return
+ }
  link.href='https://www.openstreetmap.org/way/'+p.osm_way
  link.textContent='OSM way '+p.osm_way
  detail.append(link)
+ if(p.component!=null)detail.append(' · Group '+p.component+' · Removing this link separates '+p.separated_pairs+' node pairs in the mapped network. Hydraulic status unknown.')
  const t=p.terrain
  if(t)detail.append(' · Surface '+(t.surface_m??'—')+' m · Relative '+(t.relative_m??'—')+' m · Grade '+(t.grade_pct==null?'unavailable':t.grade_pct+'%'))
 }
-terrain.onchange=()=>{roads.checked=true;load()};area.onchange=load;roads.onchange=draw;window.onresize=draw;load()
+drainage.onchange=()=>{terrain.checked=false;roads.disabled=drainage.checked;load()}
+terrain.onchange=()=>{drainage.checked=false;roads.disabled=false;roads.checked=true;load()};area.onchange=load;roads.onchange=draw;window.onresize=draw;load()
 </script>
 </html>

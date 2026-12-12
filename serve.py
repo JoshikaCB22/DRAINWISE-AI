@@ -7,7 +7,7 @@ class Atlas(SimpleHTTPRequestHandler):
     def translate_path(self, path):
         if path in ("/", "/index.html"):
             return "index.html"
-        if path in {f"/data/{area}{suffix}.geojson" for area in WINDOWS for suffix in ("", ".terrain")}:
+        if path in {f"/data/{area}{suffix}.geojson" for area in WINDOWS for suffix in ("", ".terrain", ".drainage")}:
             return path[1:]
         return "missing.file"
 

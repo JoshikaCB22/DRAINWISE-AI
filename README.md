@@ -1,7 +1,7 @@
 # Drainwise AI
 [Six-phase plan](PLAN.md) • Phase 1, Chennai GIS review
 
-With Python 3.10+ run the following from the extracted project. If data is absent, run the download commands below first.
+With Python 3.10+ install NetworkX (python -m pip install networkx==3.4.2) for the test suite, then run the following from the extracted project. If data is absent, run the download commands below first.
 
     python -m unittest -v
     python serve.py
@@ -50,3 +50,19 @@ The script samples each road at vertices and intervals up to 15 m, retaining dis
 Relative height is the median of each sampled cell's difference from eight surrounding samples roughly 150 m away. Amber marks a provisional threshold of −2 m or lower. Missing neighbourhood coverage leaves that flag unknown. These screening choices need field calibration. Buildings, vegetation and elevated structures affect the surface. No flood occurrence or water depth is inferred. Counts refer to segments in overlapping windows.
 
 [Copernicus Digital Elevation Model](https://registry.opendata.aws/copernicus-dem/) GLO-30 accessed 2026-12-12. Contains modified Copernicus DEM data (2021 release). See the linked licence before redistribution. Road geometry © OpenStreetMap contributors, ODbL. Generated layers stay local.
+
+## Drainage network review
+
+After downloading the three pilot extracts, run:
+
+    python -m pip install networkx==3.4.2
+    python drainage.py
+    python serve.py
+
+Select Drainage network in the atlas. Regenerate after each extract refresh. Each data/<area>.drainage.geojson contains channel lines followed by node points, plus a summary. The group identifier is the smallest node ID in that connected component. Points outside the study window remain flagged because the source includes complete ways.
+
+Each window has its own undirected NetworkX multigraph. Shared OSM endpoint IDs connect channels. Crossings without shared IDs stay separate. The summary lists pairs of endpoints in different groups within 50 m for manual review only. No edges are added. Endpoints may reflect boundaries, unmapped pipes or real outlets.
+
+Lines are sorted by the number of previously connected unordered node pairs separated by deleting that segment. A cut link has no mapped alternative route. This measure depends on map completeness and segmentation. Use it to check connectivity, never to infer hydraulic overload, prioritize construction or estimate flood risk. Flow direction, outlet levels, discharge and capacity need independent evidence. Empty extracts are marked as unknown coverage.
+
+Derived geometry © OpenStreetMap contributors, ODbL.
