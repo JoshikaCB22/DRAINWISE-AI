@@ -73,6 +73,14 @@ CREATE VIEW street_hour AS SELECT s.*, p.storm, r.end_utc,r.end_ist,r.model,r.gr
 """
 
 
+def context(area, point, edges):
+    south, west, north, east = WINDOWS[area]
+    lon, lat = 80+point[0]/X, 13+point[1]/Y
+    boundary = min((lon-west)*X, (east-lon)*X, (lat-south)*Y, (north-lat)*Y)
+    dist, density = proximity(point, edges)
+    return lon, lat, dist, density, boundary < R
+
+
 def streets(folder, area):
     def load(suffix):
         return json.loads((folder/f"{area}{suffix}.geojson").read_bytes())["features"]
@@ -95,15 +103,12 @@ def streets(folder, area):
                 roads.append((f["id"], p, midpoint(points)))
     if source:
         raise ValueError(f"Incomplete layers for {area}")
-    south, west, north, east = WINDOWS[area]
     for key, p, point in roads:
-        lon, lat = 80+point[0]/X, 13+point[1]/Y
-        boundary = min((lon-west)*X, (east-lon)*X, (lat-south)*Y, (north-lat)*Y)
-        dist, density = proximity(point, edges)
+        lon, lat, dist, density, at_edge = context(area, point, edges)
         t = p["terrain"]
         yield (key, area, p["snapshot"], p["osm_way"], p["name"], lon, lat,
                t["length_m"], t["surface_m"], t["relative_m"], t["grade_pct"],
-               t["status"], dist, density, dist is None, boundary < R)
+               t["status"], dist, density, dist is None, at_edge)
 
 
 def rain_rows(stream):

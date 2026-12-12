@@ -152,3 +152,15 @@ Install the updated requirements and restart dashboard.py. Under What if it rain
 Cleaning (₹5,000) removes half the blockage. Desilting (₹12,000) removes 90%. They are mutually exclusive. A capacity upgrade (₹40,000) adds 0.10 m³/s before blockage and can be combined with either. Doing nothing costs zero. These are hypothetical costs and effects for one drain, with no field calibration. The target concerns excess volume only. It does not measure flood probability.
 
 If no plan fits the budget, the comparison gives the minimum feasible cost when one exists. If none meets the target, increasing the budget alone cannot help. Zero initial excess requires no intervention. With the initial simulation and 80% target, cleaning reduces 126 m³ to 18 m³. A 100% target requires desilting at the lowest example cost.
+
+## Street screening layer
+
+Select Street screening and adjust the map intensity slider. It shares rainfall intensity and duration with the simulation. Rainfall depth is intensity × minutes / 60. Live and historical weather do not alter these inputs. Select a road to inspect its classification. Switch to Terrain only to view low surfaces independently of drainage coverage.
+
+The screening order is deliberate:
+
+1. Purple indicates missing relative elevation, missing channel data or a 250 m search disk extending beyond the extract boundary. These segments stay unclassified.
+2. Coral marks segments for review when the example rain depth reaches 50 mm, the estimated surface is at least 2 m below surrounding samples and the nearest mapped channel is more than 250 m from the segment midpoint.
+3. Amber marks remaining relative lows with sufficient coverage. Blue-grey represents other screened roads.
+
+These thresholds illustrate a configurable research question. They have no calibrated relationship to flood probability. A distant mapped channel can reflect missing mapping. A nearby one does not prove adequate drainage. The map cannot identify safe routes. Run node --test ui/screen.test.mjs for the classification checks.

@@ -1,18 +1,17 @@
 import Planner from './Planner'
-import React,{useState} from 'react'
+import React from 'react'
 import {controls,initial,simulate} from './scenario.mjs'
 
 const display=(x,d=2)=>x>0&&x<10**-d?'< '+(10**-d).toFixed(d):
  x.toLocaleString('en-IN',{maximumFractionDigits:d})
 
-export default function Scenario(){
- const [v,set]=useState(initial)
+export default function Scenario({v,set}){
  const r=simulate(v)
  const scale=Math.max(r.available,r.inflow,.000001)
  return <section className="scenario" aria-label="Drainage simulation">
   <div className="line"><h2>What if it rains?</h2>
    <button onClick={()=>set(initial)}>Reset example</button></div>
-  <p>Explore one hypothetical drain. These example values are independent of the map and weather feed.</p>
+  <p>Explore one hypothetical drain. Intensity and duration also update the street screening map. Other settings apply only to this example drain.</p>
   <div className="simulation">
    <div className="controls">{controls.map(([key,label,unit,min,max,step])=>
     <label key={key}><span>{label}</span><b>{v[key]} {unit}</b>

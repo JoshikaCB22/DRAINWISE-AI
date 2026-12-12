@@ -71,3 +71,7 @@ section p{margin-bottom:10px}
 .planner table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
 .planner :is(td,th){padding:10px;text-align:left;border-bottom:1px solid #dee7e9}
 @media(max-width:580px){.planInputs{grid-template-columns:1fr;gap:12px}.planner table{font-size:12px}.planner :is(td,th){padding:7px 3px;overflow-wrap:anywhere}.planner td:first-child{width:30%}}
+.atlas .mapmode{margin:0;width:auto;max-width:100%;background:#173f54;border-color:#547685;padding:7px}
+.screenPanel{margin-top:14px}
+.screenPanel input{display:block;accent-color:#39e5d0}
+.legend span[style]:before{background:var(--swatch)}
