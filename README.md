@@ -104,3 +104,12 @@ Generate the terrain and drainage layers first. Refresh the [evidence review](HI
     python features.py --events events.csv
 
 The last command replaces the single-window SQLite export. It requires distinct, non-overlapping periods with full hourly coverage per area. In street_hour, storm identifies the selected time window for grouping and evaluation. It is NULL in single-file mode. Keep this identifier out of predictor columns. Reports remain separate from the hourly view.
+
+## Satellite evidence audit
+
+After building features.sqlite install GDAL command-line tools with gdallocationinfo on PATH. Run:
+
+    python satellite.py
+    python visibility.py
+
+The first script queries Element 84 Earth Search for Sentinel-1 GRD and Sentinel-2 L2A over the combined pilot bounding box within each IST event window. Inspect data/scenes.json for query URLs, timestamps, catalog links and optical asset URLs. A missing catalog match describes this search only. The second script caches Sentinel-2 scene classification rasters and writes data/visibility.csv at segment midpoints. Rerun after refreshing streets. No scene class is used as a training label. See [the audit](HISTORY.md).
