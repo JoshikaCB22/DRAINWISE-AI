@@ -1,3 +1,4 @@
+import Planner from './Planner'
 import React,{useState} from 'react'
 import {controls,initial,simulate} from './scenario.mjs'
 
@@ -35,5 +36,6 @@ export default function Scenario(){
    <p>Each millimetre of rain on one hectare delivers 10 m³ of water. Intensity, area and the runoff fraction determine how much reaches the drain each second. The example assumes that 40% blockage removes 40% of capacity. Duration changes the accumulated volume while rates stay constant.</p>
    <p>Excess volume = max(0, incoming rate − available capacity) × duration in seconds. This assumes immediate runoff without storage, routing or downstream effects. It cannot predict street flooding, water depth or safety.</p>
   </details>
+  <Planner scenario={v}/>
  </section>
 }

@@ -144,3 +144,11 @@ In the dashboard, scroll to **What if it rains?** Adjust the six sliders to comp
 For 60 mm/h over one hectare with 75% runoff, inflow is 0.125 m³/s. Applying a hypothetical 40% reduction to 0.15 m³/s leaves 0.09 m³/s. The difference over one hour is 126 m³. The comparison removes the blockage while keeping everything else fixed.
 
 The linear capacity loss and immediate constant runoff are illustrative assumptions. The example omits storage, travel times, backwater and network interactions. Do not interpret excess as measured ponding, flood probability or a maintenance recommendation. Run `node --test ui/scenario.test.mjs` to verify the calculations.
+
+## Minimum-cost intervention example
+
+Install the updated requirements and restart dashboard.py. Under What if it rains?, enter a rupee budget and select a percentage reduction in excess volume. POST /api/optimize validates the six simulation inputs plus budget and target. Google OR-Tools CP-SAT selects exactly one of six plans, minimizing cost subject to budget and residual excess volume constraints.
+
+Cleaning (₹5,000) removes half the blockage. Desilting (₹12,000) removes 90%. They are mutually exclusive. A capacity upgrade (₹40,000) adds 0.10 m³/s before blockage and can be combined with either. Doing nothing costs zero. These are hypothetical costs and effects for one drain, with no field calibration. The target concerns excess volume only. It does not measure flood probability.
+
+If no plan fits the budget, the comparison gives the minimum feasible cost when one exists. If none meets the target, increasing the budget alone cannot help. Zero initial excess requires no intervention. With the initial simulation and 80% target, cleaning reduces 126 m³ to 18 m³. A 100% target requires desilting at the lowest example cost.

@@ -63,3 +63,11 @@ section p{margin-bottom:10px}
 .scenario summary{color:#096d64;cursor:pointer;font-weight:600}
 @media(max-width:900px){.simulation{grid-template-columns:1fr}}
 @media(max-width:550px){.controls{grid-template-columns:1fr;gap:10px}}
+.planner{border-top:1px solid #dbe6e9;margin-top:20px;padding-top:20px}
+.planInputs{display:grid;grid-template-columns:1fr 2fr;gap:22px;margin:16px 0}
+.planInputs input[type=number]{display:block;width:100%;font:inherit;padding:9px;border:1px solid #bbced5;border-radius:7px;margin-top:5px}
+.choice,.chosen{background:#dcf6ef;color:#095c50}
+.choice{padding:14px;border-radius:8px}
+.planner table{border-collapse:collapse;width:100%;font-size:14px;margin-top:12px}
+.planner :is(td,th){padding:10px;text-align:left;border-bottom:1px solid #dee7e9}
+@media(max-width:580px){.planInputs{grid-template-columns:1fr;gap:12px}.planner table{font-size:12px}.planner :is(td,th){padding:7px 3px;overflow-wrap:anywhere}.planner td:first-child{width:30%}}

@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 from pilot import WINDOWS
 from weather import get_weather
+from optimizer import Scenario, optimize
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -79,3 +80,8 @@ def weather(area: str):
         return get_weather(area)
     except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
         raise HTTPException(503, "Weather unavailable or outdated") from exc
+
+
+@app.post("/api/optimize")
+def plan(scenario: Scenario):
+    return optimize(scenario)
