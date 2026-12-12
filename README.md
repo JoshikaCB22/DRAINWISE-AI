@@ -126,3 +126,9 @@ After building features.sqlite install GDAL command-line tools with gdallocation
     python visibility.py
 
 The first script queries Element 84 Earth Search for Sentinel-1 GRD and Sentinel-2 L2A over the combined pilot bounding box within each IST event window. Inspect data/scenes.json for query URLs, timestamps, catalog links and optical asset URLs. A missing catalog match describes this search only. The second script caches Sentinel-2 scene classification rasters and writes data/visibility.csv at segment midpoints. Rerun after refreshing streets. No scene class is used as a training label. See [the audit](HISTORY.md).
+
+## Current weather
+
+GET /api/weather/{area} queries [Open-Meteo](https://open-meteo.com/en/docs) for model precipitation near each pilot centre. The first value covers 15 minutes. The next six values cover hourly intervals ending at the displayed IST times, including the hour in progress. They are regional estimates, not street observations. No API key is required for the non-commercial pilot.
+
+The server caches each area for up to five minutes and rejects current estimates aged 45 minutes or more, incomplete forecasts and invalid amounts. The weather card refreshes automatically while open. A failed request displays an error and retries after one minute. The historical ERA5 selector and static maps remain independent of this feed.

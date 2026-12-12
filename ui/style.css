@@ -38,3 +38,10 @@ section p,footer,label{font-size:14px}
 section p{margin-bottom:10px}
 .warning{background:#fff0cc;color:#704607;padding:12px;border-radius:8px}
 @media(max-width:850px){main{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:8px}.stats div,section{padding:13px}.map{height:310px}.title select{width:100%}header span{font-size:9px}.stats{font-size:13px}strong{font-size:22px}}
+.weatherGrid{display:grid;grid-template-columns:2fr repeat(6,1fr);margin:12px 0;gap:8px}
+.weatherGrid div{background:#eff5f7;padding:10px;border-radius:8px}
+.weatherGrid div:first-child{background:#d6f4ed}
+.weatherGrid strong{font-size:19px}
+.weather p{margin:10px 0 0}
+.weather button{border:1px solid #09766d;color:#09766d;background:white;cursor:pointer;padding:6px;border-radius:6px}
+@media(max-width:760px){.weatherGrid{grid-template-columns:repeat(3,1fr)}.weatherGrid div:first-child{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}}

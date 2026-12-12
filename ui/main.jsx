@@ -1,3 +1,4 @@
+import Weather from './Weather'
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
 import L from 'leaflet'
@@ -77,18 +78,19 @@ function Dashboard({area}){
  return <>
  <div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Mapped channels',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>
  {!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
- <main><Atlas data={map}/><section><h2>Regional rainfall</h2>
+ <Weather area={area}/>
+ <main><Atlas data={map}/><section><h2>Historical rainfall</h2>
  <select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
  <Rain key={event.storm} event={event}/></section></main>
- <footer>All three areas share one ERA5 grid cell. Changing the hour affects rainfall only. Amber roads have estimated surfaces at least 2 m below nearby samples. Buildings and trees can affect these estimates.</footer>
+ <footer>For historical rainfall, all three areas share one ERA5 grid cell. Changing the hour affects rainfall only. Amber roads have estimated surfaces at least 2 m below nearby samples. Buildings and trees can affect these estimates.</footer>
  </>
 }
 
 function App(){
  const [areas,list]=useState([]),[area,select]=useState('Velachery'),[error,fail]=useState('')
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
- return <><header><div><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">{[6,14,22].map(y=><path key={y} stroke="#37ddc7" strokeWidth="3" fill="none" d={'M1 '+y+' q8 -7 16 0 t16 0'}/>)}</svg>Drainwise AI</div><span>CHENNAI &nbsp; / &nbsp; HISTORICAL PILOT</span></header>
- <article><div className="line title"><div><h1>Chennai drainage atlas</h1><p>Historical observations and terrain estimates. No live flood warnings.</p></div>
+ return <><header><div><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">{[6,14,22].map(y=><path key={y} stroke="#37ddc7" strokeWidth="3" fill="none" d={'M1 '+y+' q8 -7 16 0 t16 0'}/>)}</svg>Drainwise AI</div><span>CHENNAI &nbsp; / &nbsp; PILOT NETWORK</span></header>
+ <article><div className="line title"><div><h1>Chennai drainage atlas</h1><p>Model weather, historical rainfall and terrain estimates. No live flood warnings.</p></div>
  <select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select></div>
  {error||<Dashboard key={area} area={area}/>}</article></>
 }

@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from pilot import WINDOWS
+from weather import get_weather
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -69,3 +70,12 @@ def layers(area: str):
     if len(dates) != 1 or None in dates:
         raise HTTPException(409, "Rebuild layers from the same OSM snapshot")
     return dict(roads=roads, network=network, snapshot=dates.pop(), bounds=WINDOWS[area])
+
+
+@app.get("/api/weather/{area}")
+def weather(area: str):
+    validate(area)
+    try:
+        return get_weather(area)
+    except (OSError, ValueError, TypeError, KeyError, OverflowError) as exc:
+        raise HTTPException(503, "Weather unavailable or outdated") from exc
