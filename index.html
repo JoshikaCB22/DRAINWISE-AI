@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Drainwise AI | Pilot atlas</title>
+<style>
+body{background:#f4f6f3;color:#132e38;margin:4vw auto;width:min(92%,1100px);font:16px system-ui}
+header,section{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+strong{color:#007667;letter-spacing:.12em}h1{font-size:clamp(26px,4vw,44px);margin:22px 0}
+select{font:inherit;padding:10px;border:1px solid #b5c8c4;border-radius:8px}
+canvas{width:100%;height:58vh;display:block;background:#102d39;border-radius:14px;margin:16px 0;cursor:crosshair}
+a{color:inherit}footer{font-size:14px;line-height:1.7}#detail{font-weight:600}
+</style>
+<header><strong>DRAINWISE AI</strong> CHENNAI &nbsp; / &nbsp; GIS PILOT</header>
+<section><h1>Street & channel atlas</h1><select aria-label="Study area" id="area"><option>Velachery</option><option>Pallikaranai</option><option>Madipakkam</option></select></section>
+<section><span id="status" role="status"></span><label><input id="roads" type="checkbox" checked> Show roads</label></section>
+<canvas aria-label="Roads in grey and mapped channels in turquoise"></canvas>
+<p id="detail">Select a segment to inspect its source.</p>
+<footer>Turquoise lines show mapped waterways. Coverage is incomplete. No flood forecasts or confirmed flow directions.<br>
+© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors · ODbL</a></footer>
+<script>
+const canvas=document.querySelector('canvas'), ctx=canvas.getContext('2d')
+const area=document.querySelector('#area'),roads=document.querySelector('#roads')
+const statusLine=document.querySelector('#status'),detail=document.querySelector('#detail')
+let features=[], paths=[],request=0
+function draw(){
+ const w=canvas.width=canvas.clientWidth*2,h=canvas.height=canvas.clientHeight*2
+ paths=[]
+ if(!features.length)return
+ const points=features.flatMap(f=>f.geometry.coordinates)
+ const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+ const left=Math.min(...xs),right=Math.max(...xs),top=Math.max(...ys),bottom=Math.min(...ys)
+ const scale=Math.min((w-40)/((right-left)*.974),(h-40)/(top-bottom))
+ for(const f of features){
+  const water=f.properties.kind==='channel'
+  if(!water&&!roads.checked)continue
+  const path=new Path2D()
+  for(const [x,y] of f.geometry.coordinates)
+   path.lineTo(w/2+(x-(left+right)/2)*scale*.974,h/2+((top+bottom)/2-y)*scale)
+  ctx.strokeStyle=water?'#40f5ce':'#7192a0'
+  ctx.lineWidth=water?5:1.5
+  ctx.stroke(path)
+  paths.push([path,f.properties])
+ }
+}
+async function load(){
+ const id=++request
+ features=[];draw()
+ statusLine.textContent='Loading…'
+ detail.textContent='Select a segment to inspect its source.'
+ try{
+  const response=await fetch('data/'+area.value+'.geojson')
+  const data=await response.json()
+  if(id!==request)return
+  features=data.features.sort((a,b)=>b.properties.kind.localeCompare(a.properties.kind))
+  const channels=features.filter(f=>f.properties.kind==='channel').length
+  statusLine.textContent=(features.length-channels)+' road segments · '+channels+' channel segments · '+features[0].properties.snapshot.slice(0,10)
+  draw()
+ }catch{if(id===request)statusLine.textContent='Extract unavailable. Run python pilot.py '+area.value}
+}
+canvas.onclick=e=>{
+ ctx.lineWidth=18
+ const hit=paths.findLast(([p])=>ctx.isPointInStroke(p,e.offsetX*2,e.offsetY*2))
+ if(!hit){detail.textContent='Select closer to a line.';return}
+ const p=hit[1]
+ detail.textContent=(p.name||'Unnamed '+p.kind)+' · '
+ const link=document.createElement('a')
+ link.href='https://www.openstreetmap.org/way/'+p.osm_way
+ link.textContent='OSM way '+p.osm_way
+ detail.append(link)
+}
+area.onchange=load;roads.onchange=draw;window.onresize=draw;load()
+</script>
+</html>
