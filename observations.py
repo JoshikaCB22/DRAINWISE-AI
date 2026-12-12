@@ -1,0 +1,175 @@
+"""Local-only evidence register. Keep records separate from regenerated features."""
+import base64
+import csv
+import io
+import json
+import sqlite3
+from contextlib import contextmanager, closing
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Response
+from PIL import Image, ImageOps
+from pydantic import BaseModel, Field, HttpUrl, ConfigDict
+
+from ml import FIELDS, examples
+from pilot import WINDOWS
+
+DATA = Path(__file__).resolve().parent/"data"
+router = APIRouter(prefix="/api/observations")
+
+
+@contextmanager
+def database():
+    DATA.mkdir(exist_ok=True)
+    with closing(sqlite3.connect(DATA/"observations.sqlite")) as db, db:
+        db.row_factory = sqlite3.Row
+        db.execute("""CREATE TABLE IF NOT EXISTS observations(
+            id INTEGER PRIMARY KEY, segment_id TEXT, snapshot TEXT, observed_utc TEXT,
+            outcome TEXT, source_url TEXT, depth_cm REAL, photo BLOB,
+            status TEXT DEFAULT 'pending', reviewer TEXT, independent_verifier TEXT)""")
+        db.execute("""CREATE UNIQUE INDEX IF NOT EXISTS unique_active
+            ON observations(segment_id,observed_utc) WHERE status!='rejected'""")
+        yield db
+
+
+class Record(BaseModel):
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+    segment_id: str
+    snapshot: str
+    observed_utc: datetime
+    outcome: Literal["dry", "flooded"]
+    source_url: HttpUrl | None = None
+    depth_cm: float | None = Field(default=None, ge=0)
+    photo: str | None = Field(default=None, max_length=7000000)
+
+
+class Decision(BaseModel):
+    identity: str = Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$")
+    action: Literal["approve", "reject"]
+    stage: Literal["pending", "reviewed"]
+    geometry_checked: bool
+
+
+def clean_photo(encoded):
+    if not encoded:
+        return None
+    try:
+        raw = base64.b64decode(encoded, validate=True)
+        with Image.open(io.BytesIO(raw), formats=["JPEG", "PNG"]) as image:
+            if image.width*image.height > 20000000:
+                raise ValueError()
+            copy = ImageOps.exif_transpose(image).convert("RGB")
+            copy.thumbnail((2000, 2000))
+            output = io.BytesIO()
+            copy.save(output, "JPEG", quality=90)
+            return output.getvalue()
+    except (ValueError, OSError, Image.DecompressionBombError, SyntaxError) as exc:
+        raise HTTPException(422, "Use a valid JPEG or PNG up to 20 megapixels.") from exc
+
+
+@router.post("", status_code=201)
+def submit(item: Record):
+    area = item.segment_id.split("/")[0]
+    if area not in WINDOWS:
+        raise HTTPException(422, "Unknown pilot area")
+    layer = DATA/f"{area}.terrain.geojson"
+    if not layer.exists():
+        raise HTTPException(503, "Road layer unavailable")
+    if not any(f["id"] == item.segment_id and f["properties"]["snapshot"] == item.snapshot
+               and f["properties"]["kind"] == "road" for f in json.loads(layer.read_bytes())["features"]):
+        raise HTTPException(409, "Road snapshot changed. Reload and reselect the road.")
+    stamp = item.observed_utc
+    if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
+        raise HTTPException(422, "Use a past time with a timezone.")
+    if item.depth_cm is not None and ((item.outcome == "dry") != (item.depth_cm == 0)):
+        raise HTTPException(422, "Depth conflicts with the reported condition.")
+    url = item.source_url
+    if url and (url.scheme != "https" or url.username or url.password):
+        raise HTTPException(422, "Use an HTTPS link without credentials.")
+    photo = clean_photo(item.photo)
+    if not url and not photo:
+        raise HTTPException(422, "Attach a photo or an HTTPS evidence link.")
+    try:
+        with database() as db:
+            row = db.execute("""INSERT INTO observations
+                (segment_id,snapshot,observed_utc,outcome,source_url,depth_cm,photo)
+                VALUES (?,?,?,?,?,?,?)""", (item.segment_id, item.snapshot,
+                stamp.astimezone(timezone.utc).isoformat(), item.outcome,
+                str(url) if url else None, item.depth_cm, photo))
+            return {"id": row.lastrowid}
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(409, "An observation already exists at this segment and time.") from exc
+
+
+@router.get("")
+def records():
+    with database() as db:
+        return [dict(r) for r in db.execute("""SELECT id,segment_id,snapshot,observed_utc,
+            source_url,outcome,depth_cm,status,reviewer,independent_verifier,
+            photo IS NOT NULL AS has_photo FROM observations ORDER BY id DESC""")]
+
+
+@router.get("/{key}/photo")
+def photo(key: int):
+    with database() as db:
+        row = db.execute("SELECT photo FROM observations WHERE id=?", (key,)).fetchone()
+        if not row or not row[0]:
+            raise HTTPException(404, "Photo unavailable")
+        return Response(row[0], media_type="image/jpeg", headers={"Cache-Control":"no-store"})
+
+
+@router.post("/{key}/review")
+def review(key: int, decision: Decision):
+    if decision.action == "approve" and not decision.geometry_checked:
+        raise HTTPException(422, "Confirm the source, time and historical geometry.")
+    first = decision.stage == "pending"
+    field = "reviewer" if first else "independent_verifier"
+    status = "rejected" if decision.action == "reject" else ("reviewed" if first else "approved")
+    with database() as db:
+        updated = db.execute(f"""UPDATE observations SET {field}=?,status=? WHERE id=? AND status=?
+            AND lower(coalesce(reviewer,''))!=lower(?)""",
+            (decision.identity, status, key, decision.stage, decision.identity))
+        if not updated.rowcount:
+            raise HTTPException(409, "Use a different reviewer or refresh the review queue.")
+    return {"status": status}
+
+
+def label_csv(rows):
+    stream = io.StringIO()
+    writer = csv.DictWriter(stream, fieldnames=FIELDS, extrasaction="ignore")
+    writer.writeheader()
+    for row in rows:
+        writer.writerow(dict(row, geometry_checked="yes"))
+    return stream.getvalue()
+
+
+@router.get("/labels.csv")
+def export():
+    if not (DATA/"features.sqlite").is_file():
+        raise HTTPException(409, "Build the four-event feature database first.")
+    approved = [r for r in records() if r["status"] == "approved"]
+    accepted, seen = [], set()
+    try:
+        with closing(sqlite3.connect((DATA/"features.sqlite").as_uri()+"?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            for row in approved:
+                try:
+                    examples(db, io.StringIO(label_csv([row])))
+                except ValueError:
+                    continue
+                street = db.execute("SELECT osm_way,lon,lat FROM streets WHERE id=?",
+                                    (row["segment_id"],)).fetchone()
+                key = (*street, row["observed_utc"])
+                if key in seen:
+                    raise HTTPException(409, "Overlapping pilot records require manual reconciliation.")
+                seen.add(key)
+                accepted.append(row)
+    except sqlite3.Error as exc:
+        raise HTTPException(409, "Rebuild the four-event feature database.") from exc
+    if not accepted:
+        raise HTTPException(409, "No approved records match the ML evidence and event requirements.")
+    return Response(label_csv(accepted), media_type="text/csv", headers={
+        "Content-Disposition": "attachment; filename=verified.csv",
+        "X-Excluded": str(len(approved)-len(accepted)), "Cache-Control":"no-store"})

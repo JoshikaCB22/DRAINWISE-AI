@@ -1,3 +1,4 @@
+import Field from './Field'
 import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
 import {initial} from './scenario.mjs'
@@ -18,7 +19,7 @@ async function get(path,signal){
  return r.json()
 }
 
-function Atlas({data,v,set}){
+function Atlas({data,v,set,onRoad}){
  const depth=v.intensity*v.duration/60
  const [mode,change]=useState('screen')
  const lines=useRef(null)
@@ -34,7 +35,7 @@ function Atlas({data,v,set}){
   const obs=new ResizeObserver(()=>map.invalidateSize())
   obs.observe(ref.current)
   function select(f,layer){
-   layer.on('click',()=>pick(f.properties))
+   layer.on('click',()=>{pick(f.properties);onRoad(f.properties.terrain?f.id:null)})
   }
   lines.current=L.geoJSON(data.roads,{onEachFeature:select}).addTo(map)
   L.geoJSON(data.network,{filter:f=>f.properties.kind!=='continuation',
@@ -86,6 +87,7 @@ function Rain({event}){
 }
 
 function Dashboard({area}){
+ const [road,setRoad]=useState(null)
  const [v,setScenario]=useState(initial)
  const [data,set]=useState(null),[error,fail]=useState(''),[storm,choose]=useState('michaung')
  useEffect(()=>{
@@ -101,9 +103,10 @@ function Dashboard({area}){
  <div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Mapped channels',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>
  {!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  <Weather area={area}/>
- <main><Atlas data={map} v={v} set={setScenario}/><section><h2>Historical rainfall</h2>
+ <main><Atlas onRoad={setRoad} data={map} v={v} set={setScenario}/><section><h2>Historical rainfall</h2>
  <select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
  <Rain key={event.storm} event={event}/></section></main>
+ <Field map={map} road={road} setRoad={setRoad}/>
  <Scenario v={v} set={setScenario}/>
  <Report area={area} map={map} v={v} get={get}/>
  <footer>For historical rainfall, all three areas share one ERA5 grid cell. Changing the hour affects rainfall only. Channel proximity does not establish drainage capacity. Incomplete coverage includes edge segments. Buildings and trees can affect these estimates.</footer>

@@ -103,3 +103,14 @@ section p{margin-bottom:10px}
  .report :is(td,th){padding:4px;overflow-wrap:anywhere}
  .report tr,.comparisons{break-inside:avoid}
 }
+.field{margin-bottom:20px;overflow-wrap:anywhere}
+.field form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end;margin:16px 0}
+.field p{margin:12px 0}
+.field :is(input:not([type=checkbox]),select,button){width:100%;min-width:0;background:white;border:1px solid #b5cbd2;padding:10px;border-radius:8px;font:inherit;color:#154553;margin-top:6px}
+.field button{cursor:pointer;background:#096d64;color:white;width:auto}
+.field button:disabled{opacity:.6}
+.field label{min-width:0}
+.field img{display:block;max-width:100%;max-height:320px;margin:12px 0}
+.evidence{padding:14px;background:#edf6f6;border-radius:12px;margin-top:12px}
+.field [role=status]:not(:empty){background:#fff1d1;padding:10px;color:#654505}
+@media(max-width:800px){.field form{grid-template-columns:1fr}}

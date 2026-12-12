@@ -1,4 +1,4 @@
-"""Read-only historical pilot API and same-origin dashboard."""
+"""Local historical pilot API and same-origin dashboard."""
 import json
 import csv
 from pathlib import Path
@@ -13,10 +13,12 @@ from fastapi.staticfiles import StaticFiles
 from pilot import WINDOWS
 from weather import get_weather
 from optimizer import Scenario, optimize
+from observations import router
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
 app = FastAPI(title="Drainwise AI | Historical pilot")
+app.include_router(router)
 app.add_middleware(GZipMiddleware, minimum_size=1000)
 app.mount("/assets", StaticFiles(directory=ROOT/"dist", check_dir=False), name="assets")
 

@@ -1,0 +1,81 @@
+import base64
+import io
+import json
+import sqlite3
+import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+from fastapi.testclient import TestClient
+from PIL import Image
+from api import app
+from features import SCHEMA
+from ml import examples
+
+BASE = "/api/observations"
+
+
+class EvidenceRegister(unittest.TestCase):
+    def setUp(self):
+        self.client = TestClient(app)
+        self.addCleanup(self.client.close)
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        override = patch("observations.DATA", self.root)
+        override.start()
+        self.addCleanup(override.stop)
+        f = dict(id="Velachery/1/0", properties=dict(kind="road", snapshot="v1"))
+        (self.root/"Velachery.terrain.geojson").write_text(json.dumps(dict(features=[f])))
+        self.item = dict(segment_id=f["id"], snapshot="v1", outcome="dry",
+                         observed_utc="2021-01-05T06:30:00+05:30", source_url="https://example.org")
+        self.db = sqlite3.connect(self.root/"features.sqlite")
+        self.addCleanup(self.db.close)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript(SCHEMA+"""
+          INSERT INTO streets(id,area,snapshot,osm_way) VALUES ('Velachery/1/0','A','v1',1);
+          INSERT INTO periods VALUES ('fixture','2021-01-05','2021-01-05');
+          INSERT INTO rainfall(area,end_utc,end_ist,precip_1h_mm,precip_3h_mm,precip_6h_mm)
+          VALUES ('A','2021-01-05T00:00:00+00:00','2021-01-05T05:30:00+05:30',1,2,3),
+                 ('A','2021-01-05T01:00:00+00:00','2021-01-05T06:30:00+05:30',3,4,5);
+        """)
+
+    def submit(self, **kwargs):
+        return self.client.post(BASE,json=self.item | kwargs).status_code
+
+    def decide(self, who, stage, action="approve"):
+        return self.client.post(BASE+"/1/review",json=dict(identity=who, stage=stage,
+            action=action, geometry_checked=True)).status_code
+
+    def test_export(self):
+        self.assertEqual(self.submit(),201)
+        self.assertEqual(self.submit(outcome="flooded"),409)
+        self.assertEqual(self.decide("Amy","pending"),200)
+        self.assertEqual(self.decide("amy","reviewed"),409)
+        self.assertEqual(self.client.get(BASE+"/labels.csv").status_code,409)
+        self.assertEqual(self.decide("Sam","reviewed"),200)
+        result = self.client.get(BASE+"/labels.csv")
+        self.assertEqual(examples(self.db,io.StringIO(result.text))[0]["y"],0)
+        self.assertEqual(self.decide("Ann","reviewed","reject"),409)
+
+    def test_rejection(self):
+        self.submit()
+        self.assertEqual(self.decide("Amy","pending","reject"),200)
+        self.assertEqual(self.submit(),201)
+        self.assertEqual(self.client.get(BASE+"/labels.csv").status_code,409)
+
+    def test_bad_input(self):
+        for patch_data in [dict(depth_cm=1),dict(source_url=None),dict(photo="invalid"),
+                           dict(source_url="http://example.org"),dict(observed_utc="2100-01-01T00:00Z")]:
+            self.assertEqual(self.submit(**patch_data),422)
+        self.assertEqual(self.submit(snapshot="old"),409)
+
+    def test_photo_only(self):
+        photo = io.BytesIO()
+        Image.new("RGB",(8,8)).save(photo,"PNG")
+        self.assertEqual(self.submit(photo=base64.b64encode(photo.getvalue()).decode(),source_url=None),201)
+        self.assertEqual(self.client.get(BASE+"/1/photo").headers["content-type"],"image/jpeg")
+        self.decide("Amy","pending")
+        self.decide("Sam","reviewed")
+        self.assertEqual(self.client.get(BASE+"/labels.csv").status_code,409)
