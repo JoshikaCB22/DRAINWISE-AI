@@ -1,0 +1,38 @@
+import React from 'react'
+
+const paths={
+ Overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ Map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+ Observations:'M8 5H5v16h14V5h-3 M8 3h8v4H8z M8 12h8 M8 16h5',
+ Simulation:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
+ Optimization:'M3 19l6-7 4 3 8-10 M14 5h7v7',
+ Reports:'M4 20h16 M6 16V9m6 7V4m6 12v-5',
+ Administration:'M12 3l8 3v6q0 6-8 10-8-4-8-10V6z M8 12l3 3 5-6',
+ Exit:'M10 4H4v16h6 M9 12h12m-5-5 5 5-5 5'
+}
+export function Icon({name}){
+ return <svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" stroke="currentColor" strokeWidth="1.7" fill="none" strokeLinejoin="round" strokeLinecap="round"><path d={paths[name]}/></svg>
+}
+export function Brand(){
+ return <div className="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">{[9,16,23].map(y=><path key={y} stroke="#57e6ce" strokeWidth="3" fill="none" d={'M2 '+y+' q7 -7 15 0 t15 0'}/>)}</svg>Drainwise <em>AI</em></div>
+}
+export function Welcome(){
+ return <div className="welcome">
+  <svg className="contours" aria-hidden="true" viewBox="0 0 700 900" preserveAspectRatio="xMidYMid slice">
+   {Array.from({length:47},(_,i)=><path key={i} fill="none" stroke={i%6?'#2ca29e':'#65e0ca'} opacity={i%6?.43:.75}
+    d={'M-50 '+(300+i*18)+' C160 '+(170+i*21)+' 240 '+(750+i*6)+' 410 '+(495+i*11)+' S560 '+(130+i*19)+' 790 '+(50+i*15)}/>)}
+  </svg>
+  <Brand/><div className="intro"><small>CHENNAI &nbsp; / &nbsp; DRAINAGE ATLAS</small><h1>Explore Chennai<br/>street by street.</h1>
+  <p>Review drainage networks, rainfall and field observations across three pilot areas.</p></div>
+  <div className="locations">Velachery &nbsp; · &nbsp; Pallikaranai &nbsp; · &nbsp; Madipakkam</div>
+ </div>
+}
+export function Sidebar({user,role,page,go,logout}){
+ const pages=Object.keys(paths).filter(p=>p!=='Exit'&&(p!=='Administration'||user.role==='admin')&&
+  (user.role!=='investigator'||['Overview','Map','Observations'].includes(p)))
+ return <aside><Brand/><small>CHENNAI PILOT</small>
+  <nav aria-label="Workspace">{pages.map(p=><button key={p} aria-current={p===page?'page':undefined}
+   onClick={()=>go(p)}><Icon name={p}/>{p==='Map'?'GIS map':p}</button>)}</nav>
+  <div className="identity"><div><b>{user.name}</b><small>{role}</small></div><button onClick={logout}><Icon name="Exit"/>Sign out</button></div>
+ </aside>
+}

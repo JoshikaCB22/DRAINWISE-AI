@@ -1,4 +1,7 @@
-import Access from './Access'
+import Access,{roles,Management} from './Access'
+import {Sidebar} from './Shell'
+import Planner from './Planner'
+import {summary as summarize} from './report.mjs'
 import Field from './Field'
 import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
@@ -10,6 +13,7 @@ import {createRoot} from 'react-dom/client'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
 import './style.css'
+import './workspace.css'
 
 const labels={jan2021:'January 2021',nov2021:'November 2021',michaung:'Cyclone Michaung · Dec 2023',oct2024:'October 2024'}
 const fmt=n=>n.toLocaleString('en-IN')
@@ -87,7 +91,7 @@ function Rain({event}){
  </>
 }
 
-function Dashboard({area,user}){
+function Dashboard({area,user,page,go}){
  const [road,setRoad]=useState(null)
  const [v,setScenario]=useState(initial)
  const [data,set]=useState(null),[error,fail]=useState(''),[storm,choose]=useState('michaung')
@@ -100,26 +104,52 @@ function Dashboard({area,user}){
  if(!data)return <p>Loading {area}…</p>
  const [map,events]=data,summary=map.network.summary,event=events.find(e=>e.storm===storm)||events[0]
  const total=map.roads.filter(f=>f.properties.terrain.low_candidate).length
+ const overview=page==='Overview', counts=summarize(map.roads,v.intensity*v.duration/60)
+ const field=user.role==='investigator'
  return <>
- <div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Mapped channels',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>
- {!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
- <Weather area={area}/>
- <main><Atlas onRoad={setRoad} data={map} v={v} set={setScenario}/><section><h2>Historical rainfall</h2>
- {event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
- <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section></main>
- <Field user={user} map={map} road={road} setRoad={setRoad}/>
- {user.role!=='investigator'&&<><Scenario v={v} set={setScenario}/>
- <Report area={area} map={map} v={v} get={get}/></>}
- <footer>For historical rainfall, all three areas share one ERA5 grid cell. Changing the hour affects rainfall only. Channel proximity does not establish drainage capacity. Incomplete coverage includes edge segments. Buildings and trees can affect these estimates.</footer>
+ {overview&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Mapped channels',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
+ {(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
+ <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
+  <Atlas onRoad={setRoad} data={map} v={v} set={setScenario}/>
+  <div className="rail">
+   <section className="distribution"><h2>Segment coverage</h2>
+    <div className="coverageBar">{Object.entries(bands).map(([k,[name,color]])=><i key={k} style={{width:100*counts[k]/counts.total+'%',background:color}}/>)}</div>
+    {Object.entries(bands).map(([k,[name,color]])=><div className="line keyrow" key={k}><span><i style={{background:color}}/>{name}</span><b>{fmt(counts[k])}</b></div>)}
+    <button className="jump" onClick={()=>go(road||field||!overview?'Observations':'Map')}>{road?(user.role==='officer'?'Review observations':'Record selected road'):field||!overview?'Open observations':'Explore GIS map'} →</button>
+   </section>
+   <section hidden={!overview}><h2>Historical rainfall</h2>
+    {event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
+    <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section>
+   {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
+  </div>
+ </main>
+ {overview&&<Weather area={area}/>}
+ <div hidden={page!=='Observations'}><Field user={user} map={map} road={road} setRoad={setRoad}/></div>
+ {!field&&<>
+ <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/>
+ <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button></div>
+ <section hidden={page!=='Optimization'} className="optPage">
+  <div className="line"><b>{v.intensity} mm/h · {v.duration} min · {v.blockage}% blockage · {v.capacity} m³/s</b>
+  <button className="jump" onClick={()=>go('Simulation')}>Edit simulation</button></div>
+  <Planner scenario={v}/></section>
+ {page==='Reports'&&<Report area={area} map={map} v={v} get={get}/>}</>}
+ {(overview||page==='Map')&&<footer>Historical rainfall uses one shared ERA5 grid cell. Changing the hour affects rainfall only. Relative elevation includes buildings and trees. Channel proximity cannot establish drainage capacity.</footer>}
  </>
 }
 
-function App({user}){
+function App({user,logout}){
  const [areas,list]=useState([]),[area,select]=useState('Velachery'),[error,fail]=useState('')
+ const [page,navigate]=useState('Overview')
+ const go=p=>{navigate(p);window.scrollTo(0,0)}
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
- return <><header><div><svg width="34" height="30" viewBox="0 0 34 30" aria-hidden="true">{[6,14,22].map(y=><path key={y} stroke="#37ddc7" strokeWidth="3" fill="none" d={'M1 '+y+' q8 -7 16 0 t16 0'}/>)}</svg>Drainwise AI</div><span>CHENNAI &nbsp; / &nbsp; PILOT NETWORK</span></header>
- <article><div className="line title"><div><h1>Chennai drainage atlas</h1><p>Model weather, historical rainfall and terrain estimates. No live flood warnings.</p></div>
- <select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select></div>
- {error||<Dashboard user={user} key={area} area={area}/>}</article></>
+ const titles={Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
+ return <div className="workspace">
+  <Sidebar user={user} role={roles[user.role]} page={page} go={go} logout={logout}/>
+  <article>
+   <div className="line title"><div><small>{roles[user.role]} / Chennai</small><h1>{titles[page]}</h1></div>
+   {page!=='Administration'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
+   {page==='Administration'&&user.role==='admin'&&<Management user={user}/>}
+   {error||<Dashboard user={user} page={page} go={go} key={area} area={area}/>}
+  </article></div>
 }
-createRoot(document.getElementById('root')).render(<Access>{user=><App user={user}/>}</Access>)
+createRoot(document.getElementById('root')).render(<Access>{(user,logout)=><App user={user} logout={logout}/>}</Access>)

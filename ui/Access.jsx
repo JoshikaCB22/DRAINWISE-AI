@@ -1,5 +1,6 @@
+import {Welcome} from './Shell'
 import React,{useEffect,useState} from 'react'
-const roles={admin:'Administrator',officer:'Municipal officer',investigator:'Field investigator'}
+export const roles={admin:'Administrator',officer:'Municipal officer',investigator:'Field investigator'}
 async function call(path,body){
  const response=await fetch('/api/'+path,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{})
  const data=await response.json()
@@ -18,7 +19,7 @@ function Credentials({admin=false,submit}){
  <button>{admin?'Create account':'Sign in'}</button>
  </form>
 }
-function Management({user}){
+export function Management({user}){
  const [data,set]=useState(null),[note,say]=useState('')
  async function manage(path,body){
   try{
@@ -29,7 +30,7 @@ function Management({user}){
   }catch(e){say(e.message);return false}
  }
  useEffect(()=>{manage()},[])
- return <details className="accounts"><summary>Manage users and observation intake</summary>
+ return <section className="accounts"><h2>Users and observation intake</h2>
  <p>Use letters, digits, dots, underscores or hyphens. Start with a letter or digit. Passwords require 12–256 characters.</p>
  <Credentials admin submit={body=>manage('users',body)}/>
  <p role="status">{note}</p>
@@ -42,7 +43,7 @@ function Management({user}){
  <h3>Accounts</h3>
  {data.users.map(u=><div className="line member" key={u.name}><b>{u.name}</b> {roles[u.role]} · {u.active?'Active':'Disabled'}
  {user.name!==u.name&&<button onClick={()=>manage('users/'+u.name+'?active='+!u.active,{})}>{u.active?'Disable':'Enable'}</button>}</div>)}</>}
- </details>
+ </section>
 }
 export default function Access({children}){
  const [user,set]=useState(undefined),[note,say]=useState('')
@@ -54,11 +55,11 @@ export default function Access({children}){
   return ()=>{active=false;clearInterval(id)}
  },[])
  if(user===undefined)return <article>Checking session…</article>
- if(!user)return <article className="accounts login"><h1>Drainwise AI</h1><p>Chennai drainage atlas · Local pilot</p>
+ if(!user)return <div className="entry"><Welcome/><div className="sign"><div className="accounts login"><small>LOCAL WORKSPACE</small><h1>Sign in</h1><p>Use the account assigned to you by your administrator.</p>
  <Credentials submit={async body=>{try{set(await call('login',body));say('');return true}catch(e){say(e.message)}}}/>
- <p role="alert">{note}</p></article>
- return <><div className="accounts userbar"><div className="line"><b>{user.name} · {roles[user.role]}</b>
- <button onClick={async()=>{try{await call('logout',{});set(null)}catch(e){say(e.message)}}}>Sign out</button></div>
- {note&&<p>{note}</p>}{user.role==='admin'&&<Management user={user}/>}</div>
- <React.Fragment key={user.name}>{children(user)}</React.Fragment></>
+ <p role="alert">{note}</p></div></div></div>
+ async function logout(){
+  try{await call('logout',{});set(null)}catch(e){say(e.message)}
+ }
+ return <React.Fragment key={user.name}>{note&&<p role="alert">{note}</p>}{children(user,logout)}</React.Fragment>
 }

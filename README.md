@@ -212,3 +212,9 @@ Use the administrator panel to create separate accounts for each participant. Ke
 Approval requires two separate reviewer accounts in addition to the submitter. Give accounts to distinct people. The app cannot confirm real-world identity. Back up data/accounts.sqlite and data/observations.sqlite together. Do not delete accounts.sqlite to reset a password. The accounts and observation histories are linked by username.
 
 This is a local HTTP pilot. The original serve.py map preview remains separate and unauthenticated. It serves geographical layers only. Keep the pilot on loopback. Public deployment needs a separate security review, TLS, secure cookie settings and an account recovery process.
+
+## Dashboard navigation
+
+After signing in, use the sidebar on desktop or the navigation buttons above the title on mobile. Overview shows coverage by screening category, historical rainfall and model weather. GIS map opens a larger street workspace. Select a road and open Observations to carry that selection into the field form. Officers see the review queue instead of a submission form.
+
+Simulation and Optimization share the drain settings for the selected area. Reports uses the current rainfall scenario. Switching pilot areas resets the scenario and unsaved field inputs. Save a field entry before switching areas. Administrators can manage accounts, event visibility and intake from Administration.
