@@ -17,6 +17,13 @@ def prepare():
         subprocess.run([npm, "ci"], check=True)
     subprocess.run([npm, "run", "build"], check=True)
     prepare_data()
+    if not Path("data/features.sqlite").exists():
+        prepare_features()
+
+
+def prepare_features():
+    subprocess.run([sys.executable, "history.py"], check=True)
+    subprocess.run([sys.executable, "features.py", "--events", "events.csv"], check=True)
 
 
 def prepare_data():

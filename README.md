@@ -1,5 +1,7 @@
 # Drainwise AI
-[Six-phase plan](PLAN.md) • Phase 1, Chennai GIS review
+[Six-phase plan](PLAN.md) · [Pilot audit and remaining work](AUDIT.md)
+
+Local Chennai screening prototype. Verified street-level training outcomes and hydraulic validation remain outstanding.
 
 ## Start with Docker Desktop
 
@@ -190,7 +192,7 @@ These thresholds illustrate a configurable research question. They have no calib
 
 ## Street assessment and reporting
 
-Scroll below the simulation to compare input coverage and review counts for the same scenario across all pilot windows. Search by road name or segment ID and filter by coverage category or area. Review ranks span all windows, ordered by lowest relative elevation first with segment ID as the tie breaker. Filters preserve ranks. These are candidate segments for field review, not verified flood locations. Overlapping extracts may represent parts of the same street.
+Open Reports to compare input coverage and review counts for the same scenario across all pilot windows. Search by road name or segment ID and filter by coverage category or area. Review ranks span all windows, ordered by lowest relative elevation first with segment ID as the tie breaker. Filters preserve ranks. These are candidate segments for field review, not verified flood locations. Overlapping extracts may represent parts of the same street.
 
 Download CSV includes all filtered matches, including rows beyond the current page. Print assessment includes area summaries, the scenario, the applied filters and up to the first 20 matches. Choose Save as PDF in the browser to keep a copy. Coverage describes data availability only. The dashboard exposes reports to officers and administrators. All signed-in users can access the underlying map layers. Run node --test ui/report.test.mjs to test ranking and export.
 
@@ -206,11 +208,13 @@ The dashboard continues to use screening rules. No model has been trained on ver
        python -m unittest test_ml -v
        python ml.py --evaluate
 
+For a geographic and temporal check, run python ml.py --holdout-area Velachery --evaluate. This tests only the selected area in the latest labelled event and excludes all labelled ways from that area during training. Each successful evaluation replaces the local JSON report. Archive previous results before repeating.
+
 The evaluation requires two earlier events after excluding OSM ways represented in the latest labelled event. Both training and test sets must include both outcomes. These are minimum structural checks. Review event diversity, sample size and reporting bias separately. Use a fresh unseen event if tuning based on these results.
 
 The target is the street outcome one hour after the rainfall endpoint within the same event. Eight inputs cover prior precipitation and static geography. The pipeline masks unreliable channel fields and learns median replacements from training rows only. Entirely missing columns receive zero in both splits. Later map snapshots and retrospective ERA5 data limit interpretation. No report counts, screening bands, storm identifiers or scenario values enter the predictors.
 
-The local data/evaluation.json report compares Random Forest and XGBoost with a constant training-prevalence baseline. It includes average precision, Brier score, precision and recall at 0.5, and five equal-width calibration bins with empty bins omitted. SHAP contributions explain individual model outputs in probability units for Random Forest and log odds for XGBoost. Contributions are associations, not causes. The test fixture is synthetic, stays in memory and supplies no evidence of Chennai accuracy.
+The local data/evaluation.json report compares Random Forest and XGBoost with a constant training-prevalence baseline. It includes average precision, trapezoidal PR-AUC, ROC-AUC, Brier score, F1, precision and recall at 0.5, and five equal-width calibration bins with empty bins omitted. SHAP contributions explain individual model outputs in probability units for Random Forest and log odds for XGBoost. Contributions are associations, not causes. The test fixture is synthetic, stays in memory and supplies no evidence of Chennai accuracy.
 
 ## Field observations and review
 

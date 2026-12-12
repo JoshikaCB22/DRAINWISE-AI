@@ -9,6 +9,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from pilot import WINDOWS
+
 FEATURES = ["precip_1h_mm", "precip_3h_mm", "precip_6h_mm", "surface_m",
             "relative_m", "grade_pct", "channel_distance_m", "density_km_km2"]
 FIELDS = ["segment_id", "snapshot", "observed_utc", "outcome", "source_url",
@@ -53,17 +55,22 @@ def examples(db, stream):
             raise ValueError(f"Incomplete prior rainfall at row {line}")
         if match["edge_window"] or match["channels_missing"]:
             values[-2:] = [None, None]
-        records.append(dict(id=key[0], way=match["osm_way"], time=stamp.isoformat(),
+        records.append(dict(id=key[0], area=match["area"], way=match["osm_way"], time=stamp.isoformat(),
                             event=match["storm"], x=values, y=int(row["outcome"] == "flooded")))
     return records
 
 
-def split(records):
+def split(records, holdout_area=None):
     if not records:
         raise ValueError("No reviewed street observations. Training blocked.")
     latest = max(records, key=lambda r: r["time"])["event"]
-    test = [r for r in records if r["event"] == latest]
+    test = [r for r in records if r["event"] == latest and
+            (holdout_area is None or r["area"] == holdout_area)]
+    if not test:
+        raise ValueError("No observations for that area in the latest event")
     held = {r["way"] for r in test}
+    if holdout_area:
+        held.update(r["way"] for r in records if r["area"] == holdout_area)
     train = [r for r in records if r["event"] != latest and r["way"] not in held]
     if len({r["event"] for r in train}) < 2:
         raise ValueError("Need two earlier events after excluding held-out OSM ways")
@@ -81,6 +88,7 @@ def evaluate(train, test, synthetic=False):
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.impute import SimpleImputer
     from sklearn.metrics import average_precision_score, brier_score_loss, precision_score, recall_score
+    from sklearn.metrics import auc, f1_score, precision_recall_curve, roc_auc_score
     from xgboost import XGBClassifier
 
     impute = SimpleImputer(strategy="median", keep_empty_features=True)
@@ -90,6 +98,7 @@ def evaluate(train, test, synthetic=False):
 
     def metrics(prob):
         pred = prob >= .5
+        precision, recall, _ = precision_recall_curve(yt, prob)
         bins = np.minimum((prob*5).astype(int), 4)
         calibration = []
         for i in range(5):
@@ -98,7 +107,8 @@ def evaluate(train, test, synthetic=False):
                 calibration.append(dict(count=int(mask.sum()), mean_score=float(prob[mask].mean()),
                                         observed_fraction=float(yt[mask].mean())))
         return dict(calibration=calibration, average_precision=average_precision_score(yt, prob),
-                    brier=brier_score_loss(yt, prob),
+                    f1=f1_score(yt, pred, zero_division=0), roc_auc=roc_auc_score(yt, prob),
+                    pr_auc=auc(recall, precision), brier=brier_score_loss(yt, prob),
                     precision=precision_score(yt, pred, zero_division=0),
                     recall=recall_score(yt, pred, zero_division=0))
 
@@ -132,6 +142,7 @@ def evaluate(train, test, synthetic=False):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--labels", type=Path, default=Path("data/verified.csv"))
+    parser.add_argument("--holdout-area", choices=tuple(WINDOWS))
     parser.add_argument("--evaluate", action="store_true")
     args = parser.parse_args()
     if not args.labels.is_file():
@@ -140,12 +151,13 @@ def main():
         with closing(sqlite3.connect("file:data/features.sqlite?mode=ro", uri=True)) as db:
             db.row_factory = sqlite3.Row
             with args.labels.open(encoding="utf-8-sig", newline="") as stream:
-                train, test = split(examples(db, stream))
+                train, test = split(examples(db, stream), args.holdout_area)
     except (ValueError, sqlite3.Error) as exc:
         parser.error(str(exc))
     print("Training rows:", len(train), "held-out rows:", len(test))
     if args.evaluate:
         result = evaluate(train, test)
+        result["holdout_area"] = args.holdout_area
         Path("data/evaluation.json").write_text(json.dumps(result, indent=2, allow_nan=False))
         print("Wrote data/evaluation.json")
 

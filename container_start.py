@@ -1,12 +1,11 @@
 """Start the local Compose pilot using the prebuilt web bundle."""
 import os
 import subprocess
-import sys
 import time
 from pathlib import Path
 
 import uvicorn
-from dashboard import prepare_data
+from dashboard import prepare_data, prepare_features
 
 
 def prepare():
@@ -19,9 +18,7 @@ def prepare():
                 raise
             print("Download or processing failed. Retrying with cached inputs.")
             time.sleep(10 * (attempt+1))
-    for script in ("history.py", "features.py"):
-        subprocess.run([sys.executable,script] + (["--events","events.csv"] if script == "features.py" else []),
-                       check=True)
+    prepare_features()
 
 
 if __name__ == "__main__":

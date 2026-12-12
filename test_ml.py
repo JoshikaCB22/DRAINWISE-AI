@@ -10,7 +10,7 @@ from ml import FIELDS, examples, split, evaluate
 
 def synthetic():
     return [dict(id=f"fixture-{year}-{i}", time=f"{year}-01-01T01:00:00+00:00",
-                 way=year*100+i, event=str(year), y=i%2,
+                 area="Velachery" if i<12 else "Madipakkam", way=year*100+i, event=str(year), y=i%2,
                  x=[i%2, i, i+1, 5, -1, None, 20, 1])
             for year in (2001, 2002, 2003) for i in range(24)]
 
@@ -54,10 +54,26 @@ class Evidence(unittest.TestCase):
         self.assertEqual(len(train),47)
         self.assertFalse({r["way"] for r in train} & {r["way"] for r in test})
 
+    def test_unseen_area_and_event(self):
+        rows = synthetic()
+        rows[12]["way"] = rows[0]["way"]
+        train, test = split(rows, "Velachery")
+        self.assertEqual(len(train), 23)
+        self.assertEqual({r["area"] for r in train}, {"Madipakkam"})
+        self.assertEqual({r["event"] for r in train}, {"2001", "2002"})
+        self.assertEqual({(r["event"], r["area"]) for r in test}, {("2003","Velachery")})
+        with self.assertRaises(ValueError):
+            split(rows, "Pallikaranai")
+
     @unittest.skipUnless(all(find_spec(m) for m in ("sklearn","shap","xgboost")), "optional ML packages")
     def test_synthetic_evaluation(self):
         result = evaluate(*split(synthetic()), synthetic=True)
         json.dumps(result, allow_nan=False)
+        self.assertEqual(result["training_prevalence_baseline"]["roc_auc"], .5)
+        self.assertAlmostEqual(result["training_prevalence_baseline"]["f1"], 2/3)
+        for name in ("random_forest","xgboost"):
+            for key in ("f1", "roc_auc", "pr_auc"):
+                self.assertTrue(0 <= result[name]["metrics"][key] <= 1)
         self.assertIn("SYNTHETIC",result["mode"])
         for model in ("random_forest","xgboost"):
             self.assertEqual(len(result[model]["observations"]),24)
