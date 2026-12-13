@@ -62,6 +62,24 @@ function CsvImport({street,onSaved,busy}){
  </details>
 }
 
+function CollectionPlan({plan}){
+ if(!plan)return <p>Load the event database to check evidence gaps.</p>
+ if(plan.extra_events)return <p>Load {plan.extra_events} more distinct rain event(s) before planning a three-event split.</p>
+ const {target,proposed,training,testing,missing_events,available,minimum}=plan
+ if(!minimum)return <p>Both sets cover the required events and conditions. Check any remaining blockers above.</p>
+ return <div className="evidence" aria-label="Evidence gaps" role="region">
+  <h3>Missing verified observations</h3>
+  <p><b>At least {minimum} more eligible {minimum===1?'observation':'observations'}</b> for this plan across all areas.</p>
+  {proposed&&<p>Proposed test event · {target}. This assumes new test roads are distinct from earlier roads. The current split above stays unchanged.</p>}
+  <ul>
+   {!!missing_events&&<li>Cover {missing_events} more distinct earlier {missing_events===1?'event':'events'} from {available.join(', ')}.</li>}
+   {!!training.length&&<li>Training needs one confirmed observation of each missing condition — {training.join(' and ')}.</li>}
+   {!!testing.length&&<li>Testing in {target} needs one confirmed observation of each missing condition — {testing.join(' and ')}.</li>}
+  </ul>
+  <small>One observation can cover both an event and a condition. Keep training and test roads separate. Refresh after reviews. These minimums do not establish accuracy.</small>
+ </div>
+}
+
 function Readiness({data,select}){
  if(!data)return null
  const {ready,approved,eligible,pending,train,test,held_event,withheld,blockers,exclusions}=data
@@ -78,6 +96,7 @@ function Readiness({data,select}){
    {held_event&&<> Testing uses <b>{held_event}</b>. We withheld {withheld} earlier observations on roads also used for testing.</>}</p>
   {approved>eligible&&<details><summary>Why records were excluded</summary>
    {Object.entries(exclusions).map(([reason,n])=><p key={reason}>{n} · {reason}</p>)}</details>}
+  <CollectionPlan plan={data.collection}/>
   <EvidenceMatrix cells={data.matrix} select={select}/>
   <small>All pilot areas · Checks only. No model runs automatically.</small>
  </section>

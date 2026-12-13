@@ -138,6 +138,30 @@ class EvidenceRegister(unittest.TestCase):
         self.assertFalse(report["ready"])
         self.assertEqual(report["exclusions"],{"Overlap":1})
 
+    def test_collection_plan(self):
+        from observations import collection_plan
+        from ml import partition
+        periods = [dict(storm=str(i), start_day=str(i)) for i in (4,3,2,1)]
+        def plan(*rows):
+            samples = [dict(event=str(e), time=str(e), way=w, y=y) for e,w,y in rows]
+            return collection_plan(periods, samples, *partition(samples))
+        empty = plan()
+        self.assertEqual(empty["minimum"], 4)
+        self.assertEqual(empty["available"], ["1","2","3"])
+        self.assertEqual(empty["target"], "4")
+        early = plan((1,1,0), (2,2,1))
+        self.assertTrue(early["proposed"])
+        self.assertEqual(early["minimum"], 2)
+        shared = plan((1,1,0), (2,2,1), (3,2,1))
+        self.assertFalse(shared["proposed"])
+        self.assertEqual(shared["training"], ["flooded"])
+        self.assertEqual(shared["testing"], ["dry"])
+        self.assertEqual(shared["available"], ["2"])
+        self.assertEqual(shared["minimum"], 2)
+        self.assertEqual(plan((1,1,0),(2,2,1),(4,3,1),(4,4,0))["minimum"], 0)
+        self.assertEqual(collection_plan(periods[:2], [], [], [])["extra_events"], 1)
+        self.assertIsNone(collection_plan(None, [], [], []))
+
     def test_csv_import(self):
         url = BASE+"/import"
         header = "segment_id,snapshot,observed_utc,outcome,source_url,depth_cm\n"

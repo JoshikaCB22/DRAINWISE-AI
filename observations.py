@@ -309,6 +309,35 @@ def coverage_matrix(rows, periods, train, test):
     return cells
 
 
+def collection_plan(periods, samples, train, test):
+    """Lower bounds for a feasible split, without inventing observations."""
+    if periods is None:
+        return None
+    events = [p["storm"] for p in sorted(periods, key=lambda p: p["start_day"])]
+    if len(events) < 3:
+        return {"extra_events": 3-len(events)}
+    current = test[0]["event"] if test else None
+    # An early holdout may leave too few prior windows. Plan against a later
+    # event and assume its new observations will use distinct OSM ways.
+    proposed = current not in events[2:]
+    if proposed:
+        train, test = samples, []
+    target = events[-1] if proposed else current
+    covered = {s["event"] for s in train}
+    available = [e for e in events[:events.index(target)] if e not in covered]
+    missing_events = max(0, 2-len(covered))
+
+    def missing(group):
+        present = {s["y"] for s in group}
+        return [label for y, label in enumerate(("dry", "flooded")) if y not in present]
+
+    training, testing = missing(train), missing(test)
+    # One verified record can satisfy an event gap and a class gap together.
+    return dict(extra_events=0, target=target, proposed=proposed,
+                training=training, testing=testing, missing_events=missing_events,
+                available=available, minimum=max(missing_events, len(training))+len(testing))
+
+
 def readiness(rows, periods=None):
     approved = [r for r in rows if r["status"] == "approved"]
     samples = [r["sample"] for r in approved if r["eligible"]]
@@ -326,6 +355,7 @@ def readiness(rows, periods=None):
         return dict(events=len({r["event"] for r in group}), dry=len(group)-flooded, flooded=flooded)
 
     return dict(ready=not blockers, blockers=blockers, approved=len(approved),
+                collection=collection_plan(periods, samples, train, test),
                 matrix=coverage_matrix(rows,periods,train,test) if periods is not None else None,
                 pending=sum(r["status"] in ("pending","reviewed") for r in rows),
                 eligible=len(samples), train=counts(train), test=counts(test),

@@ -276,6 +276,8 @@ Export ML labels downloads verified.csv for approved records passing the individ
 
 Administrators and municipal officers can open **Observations → ML training readiness** and select **Refresh** after data changes. The report uses the default all-area split from `ml.py`. It reserves the latest event with eligible observations for testing and removes earlier observations on the same OSM ways from training. Training needs two earlier events after removal. Both sets need explicit dry and flooded observations. Expand the exclusions to see why approved records were skipped. A passing check only means the dataset meets the minimum split requirements. It does not train a model or establish accuracy.
 
+The missing observations panel counts each missing condition once per split. A new training observation can also cover a missing earlier event, so the panel uses the larger of those two training gaps and adds the missing test conditions. When the current test event lacks two earlier windows, the panel proposes the latest loaded event and assumes distinct test roads. New road overlaps, later events or unresolved conflicts can change the result. Only independently supported observations count.
+
 ### Evidence by event and area
 
 Under **Observations → ML training readiness**, administrators and officers can inspect all event and pilot area combinations, including those with zero observations. Refresh after importing an event. Event membership uses the observation date in IST. Observations outside the loaded windows appear separately. Hiding a rainfall layer does not remove its records from these checks.
