@@ -1,8 +1,10 @@
-# Drainwise AI | Pilot audit, 12 December 2026
+# Drainwise AI · Chennai pilot audit
 
-**Decision:** Suitable for a local demonstration of street screening, evidence review and hypothetical drainage interventions. Do not use it to issue flood warnings, choose safe routes, predict flood probabilities or approve engineering expenditure.
+13 December 2026 · Repository baseline `4ac1312` · Original Chennai brief, sections 1–17
 
-This review compares the original Chennai project brief with repository baseline 1bad733 and the fixes included alongside this report. Counts describe the local December 2026 extracts. Fresh downloads may change them.
+**Decision — demonstrate the inspection and scenario tools locally.** The three-area pilot supports mapping, evidence review and municipal work orders. It cannot yet substantiate street flood probabilities, physical drainage bottlenecks or the cost of achieving a flood-risk target. Do not issue warnings, recommend safe routes or authorize expenditure from this prototype.
+
+The original brief permits starting with these three areas. Perungudi and Mudichur are later expansion areas. The first research milestone is to demonstrate that unseen storms can be evaluated using independently verified street outcomes. More interface features cannot resolve missing observations.
 
 ## What the data supports
 
@@ -16,41 +18,57 @@ This review compares the original Chennai project brief with repository baseline
 - Only 45.7% pass the screening coverage checks. Pallikaranai lacks channel data. Its 551 boundary flags overlap with that gap. The other two windows have 1,651 boundary exclusions. Treat incomplete coverage as unknown.
 - These are segment records, not unique streets. A 60 mm example highlights a subset based on relative surface height and mapped-channel distance. The thresholds lack field calibration. Copernicus surface elevation includes buildings and vegetation.
 - The SQLite view combines 7,574 segments with 336 hourly endpoints across four periods, yielding 2,544,864 rows. All three sites share one historical ERA5 grid location. Repeating the weather across segments does not create independent rainfall measurements.
-- Eleven location reports produce 96 candidate matches. No verified dry or flooded street-hour labels were available in the audited workspace. The [satellite audit](HISTORY.md) found no usable midpoint classifications. A 2026 road snapshot may not represent conditions in 2021–24.
+- [22 location leads from 10 source URLs](EVIDENCE.md) yield 108 possible segment matches. Neither a report date nor a matching street name identifies an exact observation hour. No local observation database or verified label export was present. This statement is limited to the audited workspace.
+- [Satellite review](HISTORY.md) found no Sentinel-1 product during the four event windows. The [October comparison](RADAR.md) used two off-event dates. Of 311 blocks with decreased return in both channels, 16 intersected permanent water mapped in 2021. No mapped road crossed a decrease block. The two shortlisted road segments crossed increases. Neither is a verified flood observation.
+- The three road snapshots are from December 2026. A human must establish whether roads and drainage existed in their recorded form during the 2021–24 events. Inspection evidence and operational status remain outside the training labels.
 
-## Original requirements, page by page
+## Nine requested pages
 
-| Requested area | Working today | Remaining work |
+| Brief | Current evidence | Gap and impact |
 |---|---|---|
-| Dashboard | Authenticated React overview, segment counts, weather and historical precipitation | Validated risk totals, actual bottleneck counts and operational alerts |
-| Live flood map | Leaflet roads, channel topology, coverage and scenario filters | Verified flood history overlay and calibrated four-band risk map |
-| Flood prediction | One-hour retrospective training and evaluation code | Trustworthy observations, deployment model, inference API and forecast backtests |
-| Bottleneck detection | Undirected NetworkX components, junctions and cut links | Confirm outlets, direction, capacity, blockage and upstream flow. Validate physical overload and sewer connectivity |
-| Explainable AI | Offline SHAP with additive checks and map filter explanations | Real prediction explanations, calibrated uncertainty and model version history |
-| Intervention optimizer | OR-Tools compares six hypothetical single-drain options under a budget | Link assets to locations and validated costs. Model downstream effects. Optimize actual risk reduction |
-| Historical analysis | Four selectable rain periods, source review and observation storage | Compare storms side by side and observed outcomes against archived predictions |
-| Sensor monitoring | No device integration | Optional sensor ingestion, status, history and alert logic |
-| Reports | Search, screening CSV, printable summary and reviewed label export | GIS download in the UI, intervention report, maintenance log and forecast history |
+| Dashboard | React overview with coverage, recent precipitation, hourly weather forecasts and work alerts | No validated count of high-risk streets, overloaded drains or flood alerts. Inspection notifications concern assignments only. |
+| Live map | Leaflet roads, mapped channels, rainfall scenarios, radar change and permanent water context | No calibrated low-to-very-high risk bands or verified historical flood layer. The 2024 and 2021 layers are fixed when the weather changes. |
+| Prediction | Street selection and manual rainfall scenarios. Offline one-hour retrospective evaluation in `ml.py` | No fitted Chennai artifact, inference API, live probability, forecast archive or historical prediction comparison. |
+| Bottlenecks | NetworkX connectivity, junctions and cut links. Manual inflow and capacity example in `ui/scenario.mjs` | Graph is undirected. No surveyed inlet/outlet direction, observed blockage, routed upstream loads, sewer connectivity or verified link severity. Marsh and Okkiyam Maduvu connections remain unverified. |
+| Explainability | Screening reasons and coverage flags. Offline SHAP checks for both model families | No field-validated prediction explanations or confidence estimates. Tree contributions describe model behaviour and cannot identify a physical cause. |
+| Optimizer | OR-Tools selects among six combinations of cleaning, desilting and upgrade for one hypothetical drain under budget | `optimizer.py` targets reduced excess volume. The brief targets maximum acceptable post-intervention flood risk. Missing asset-specific costs, inlet options, measured effects and downstream constraints. |
+| History | Four baseline events, admin rainfall imports, evidence CSV preview, road snapshots, two reviews, eligibility and split checks | Side-by-side observed outcomes and archived predictions are absent. Photo-only, off-hour or unmatched records can remain outside exports. |
+| Sensor monitoring | Optional in the brief | No device ingestion, water-level history, device health or sensor alerting. |
+| Reports | Street screening, assignment deadlines, evidence links, team analytics, area summaries, CSV and print layouts | Missing prediction history, intervention plan export, geographic file downloads in the UI and verified maintenance outcomes. Closing an inspection does not establish a repair. |
 
-## Architecture and access
+## Data and model readiness
 
-- Admin, officer and investigator accounts work locally. Two distinct accounts must review a submission and neither may be its author. Usernames alone do not establish independent people. There is no public role. The standalone atlas is a separate local viewer.
-- SQLite and files power the app. PostGIS is optional staging and has not been integration-tested here. There is no production geospatial database connection. The interface uses custom CSS. Weather refresh uses browser polling. WebSockets, scheduled forecast jobs and optional IoT are absent.
-- Remaining model inputs include waterbody distance, impervious cover, soil and land use, measured capacity, blockage and forecast rainfall available at prediction time. Modelled weather and manual scenarios stay separate.
-- Current field submissions outside the four historical windows remain stored but cannot be used by the ML export yet. A photo alone is insufficient for export. An exact UTC hour, source URL, matching geometry and prior rainfall are required. Never round evidence to fill gaps.
-- Docker configuration is present. A Docker daemon was inaccessible here. Startup tests used cached source files and the local Python runtime. Fresh image build, empty-volume downloads, PostGIS, recovery from backup and public hosting remain unverified. Do not expose the pilot publicly.
+The eight model inputs in `ml.py` are prior 1, 3 and 6 hour rainfall, surface elevation, relative elevation, grade, channel distance and mapped channel density. Grade exists for 2,872 records. Measured capacity, blockage, upstream flow, impervious fraction, waterbody distance and archived forecast rainfall are absent from the model. The water overlay and manual scenario settings do not supply these fields.
 
-## Fixes and verification
+The live display uses modelled Open-Meteo precipitation. Historical ERA5 values are retrospective. A one-hour offset alone does not establish what was available at issue time. Save forecast issue time, valid time, provider and ingestion time before claiming prospective performance. There is no scheduled prediction service, WebSocket feed or validated alert threshold.
 
-1. Native first launch now prepares the review queue and event database when features.sqlite is missing. Existing custom exports are preserved. Regenerate manually after changing inputs.
-2. Evaluation now includes F1, ROC-AUC and trapezoidal PR-AUC alongside average precision, Brier score, precision, recall and calibration bins.
-3. The optional area holdout tests the latest labelled event in a specified area and excludes that event, the area's labelled rows and their OSM ways from training. Review overlapping geometry manually. Area membership is based on pilot windows.
+The pilot checks for an exact UTC hour, previous hour in the same event, matching snapshot, HTTPS evidence and distinct reviewers. Use the authenticated review workflow. A manually edited CSV can supply arbitrary reviewer names. Keep a traceable, access-controlled copy of the reviewed export. Do not round actual observations, treat missing reports as dry or use synthetic tests to claim accuracy.
 
-The audit reran 59 Python and 14 JavaScript tests, the frontend build and Compose validation for both profiles. SQLite integrity and foreign keys passed. An isolated two-start browser check retained the account and observation. Empty labels blocked evaluation. The model tests used synthetic fixtures only. No Chennai model accuracy is established.
+The offline split holds out the latest labelled event and excludes overlapping OSM ways. At least two earlier events must remain, with both dry and flooded examples across training and in testing. Area holdout is optional. This minimum only permits evaluation. Adjacent streets, overlapping windows and multiple observations from one storm can remain correlated.
 
-## Priority order for the next build
+## Access, deployment and reproducibility
 
-1. **Make new observations usable.** Add a controlled event import that archives road snapshots, loads rainfall for reviewed dates and reports eligibility reasons per record. Test a new event end to end without changing original timestamps or overwriting previous evidence.
-2. **Close coverage gaps.** Obtain surveyed channels and outlets for Pallikaranai. Extend map extraction beyond boundaries before recomputing distances. Record measured and estimated fields separately.
-3. **Collect and evaluate evidence.** Obtain independently reviewed dry and flooded examples across multiple events and areas. Compare against the prevalence baseline on unseen data. Review calibration, false negatives and sample uncertainty before considering risk bands.
-4. **Validate infrastructure and deployment.** Check flow balance and intervention effects with engineering evidence. Exercise Docker on a clean machine, backup and restore, and complete security review before any wider rollout.
+Administrators, municipal officers and investigators have distinct permissions. Officers see their assigned work and administrators see the team. The dashboard has no public role. SQLite serves the application and optional PostGIS staging is separate. React uses custom CSS. No external messaging or device feed is configured.
+
+This audit reran the frontend build, **78 Python tests and 25 JavaScript tests**. SQLite integrity and foreign keys passed. A header-only label export correctly blocked evaluation. Model tests use synthetic fixtures. No accuracy, operational reliability or engineering benefit has been measured. The Docker CLI was unavailable, so this pass did not verify a clean Compose launch, PostGIS, backup restoration or hosted operation. No new browser or live-provider test was run during this audit.
+
+Run from the repository root after preparing the local data and installing the dependencies in the README, including optional ML and satellite dependencies for full test coverage.
+
+```sh
+python audit_pilot.py
+python -m unittest -q
+node --test ui/*.test.mjs
+npm run build
+```
+
+The audit opens `data/features.sqlite` read-only, counts coverage and checks the default split if `data/verified.csv` exists. It cannot attest to source authenticity or export freshness. Refresh the export before reassessing. A null review count means unavailable coverage. Verify changed source snapshots before comparing counts.
+
+## Prioritized build order
+
+1. **Collect usable outcomes and preserve provenance.** Add an event-by-area evidence matrix showing exact-hour dry and flooded counts, unique roads, missing prior rainfall, reviewer status and split exclusions. Pair field collection with documented dry controls across storms. Success means the export can be traced to original evidence and the matrix reconciles with the actual split. Data collection requires genuine external observations.
+2. **Repair geographic coverage in parallel.** Obtain surveyed Pallikaranai drains, inlets and outlets. Extend channel extraction at least 250 m beyond the road study windows and recompute boundary flags. Validate road alignment by event. Report coverage changes and preserve unknown values where surveys are incomplete.
+3. **Backtest before serving predictions.** Archive issue-time forecasts. Compare prevalence, Random Forest and XGBoost on unseen events and areas. Report sample counts, missed floods, precision, recall, F1, PR-AUC, ROC-AUC, Brier score, calibration and uncertainty by storm. Reserve independent data for threshold selection and final evaluation. Only publish a versioned model and SHAP view after review.
+4. **Validate drainage and intervention effects.** Build a directed, surveyed graph. Check junction flow balance, outlet constraints and upstream accumulation against recorded incidents. Compare costs and downstream effects with engineers. Implement the requested risk constraint only when intervention effects are defensible.
+5. **Gate wider rollout.** Validate clean setup and restoration, public read-only permissions, mobile workflows, missing-feed behaviour and alert governance. Add sensors and further areas when the pilot can be checked independently.
+
+The strongest current demonstration follows a road from map selection to inspection assignment, evidence, review and reporting. Present the AI evaluation and hydraulic planning components with their current limitations.
