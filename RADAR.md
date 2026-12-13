@@ -17,7 +17,7 @@ Each block represents approximately 50 × 50 m. Counts below use block centres i
 
 The script checks the grid and mask on each image. Any invalid, nonpositive or missing input excludes the entire 5 × 5 block. For each polarization it compares the median linear gamma naught in October 19 and October 7 using 10 log10(later / earlier). Blue and orange require VV and VH to cross the same directional threshold. Mixed covers a single channel crossing or opposite directions. Below threshold does not establish dry conditions.
 
-The 3 dB cutoff is exploratory. Requiring a decrease in both channels yields 434 blocks at 2 dB, 311 at 3 dB and 232 at 4 dB. The median full-map changes are +1.52 dB VV and +0.74 dB VH, with no offset correction. Signal changes can reflect permanent water, surface roughness, vegetation, buildings or radar shadow. No baseline water mask, subpixel registration checks or ground validation were applied. The output stays separate from the observation register and training data.
+The 3 dB cutoff is exploratory. Requiring a decrease in both channels yields 434 blocks at 2 dB, 311 at 3 dB and 232 at 4 dB. The median full-map changes are +1.52 dB VV and +0.74 dB VH, with no offset correction. Signal changes can reflect permanent water, surface roughness, vegetation, buildings or radar shadow. The radar calculation does not apply the separate 2021 water overlay, subpixel registration checks or ground validation. The output stays separate from the observation register and training data.
 
 ## Reproduce
 
@@ -36,3 +36,20 @@ Contains modified Copernicus Sentinel data (2024), [7 October](https://planetary
 Open GIS map, choose a pilot area and enable **Radar change · 7–19 Oct 2024**. Adjust opacity to see roads underneath. Select a point to read its block category. The current road layer remains selectable. The overlay is off by default and resets when the pilot area changes. It always compares the two October acquisitions, independently of the selected rainfall event or scenario.
 
 The dashboard bundles the reviewed grid in `ui/radar-grid.json`. No satellite credentials or Python raster packages are needed to view it. To check a regenerated grid, run `python radar_change.py` and compare `data/radar-oct/radar-grid.json` against the bundled copy. Review any differences before replacing the bundled file and running `npm run build`.
+
+## Permanent water reference · 2021
+
+On the GIS map, enable **Permanent water · 2021** alone or alongside the October radar layer. Click a block to read the active layers. The blue overlay groups approximately 10 m ESA WorldCover v200 pixels by their centre coordinates within each radar block. Light blue indicates some class 80 permanent water below 50% of samples. Dark blue indicates at least half. The 50% boundary is a display choice. Unmarked blocks do not establish dry conditions.
+
+| 2021 permanent water | Full map | Both radar channels decreased by at least 3 dB |
+|---|---:|---:|
+| No class 80 samples | 15,355 | 295 |
+| Some, below half | 361 | 8 |
+| Half or more | 564 | 8 |
+| Missing samples or nodata | 0 | 0 |
+
+The 16 overlapping blocks warrant checking existing water before interpreting radar changes. The remaining 295 could include seasonal water, changes since 2021 or other radar effects. These figures cover the full map rectangle. The layer does not modify the radar categories, road screening or training data.
+
+To reproduce with the radar dependencies, run `python water.py`. It downloads and checks the [N12E078 tile](https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N12E078_Map.tif) and writes `data/water-grid.json`. Compare that file with the bundled `ui/water-grid.json`. The dashboard needs no download at runtime.
+
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. [WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, aggregated and recoloured for this map.

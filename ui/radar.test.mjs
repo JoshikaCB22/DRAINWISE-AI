@@ -18,3 +18,16 @@ test('published October map matches the five audited categories',()=>{
  assert.ok(grid.rows.every(r=>r.length===110))
  assert.deepEqual(grid.labels.map((_,i)=>grid.rows.join('').split(String(i)).length-1),[200,11351,4093,311,325])
 })
+
+test('WorldCover aligns with radar and retains partial blocks',()=>{
+ const water=JSON.parse(readFileSync(new URL('./water-grid.json',import.meta.url)))
+ assert.deepEqual(water.bounds,grid.bounds)
+ assert.equal(water.rows.length,grid.rows.length)
+ const overlap=[0,0,0,0]
+ water.rows.forEach((row,y)=>{
+  assert.equal(row.length,grid.rows[y].length)
+  assert.match(row,/^[0-3]+$/)
+  ;[...row].forEach((code,x)=>{if(grid.rows[y][x]==='3')overlap[code]++})
+ })
+ assert.deepEqual(overlap,[295,8,8,0])
+})

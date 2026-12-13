@@ -1,3 +1,4 @@
+import water from './water-grid.json'
 import grid from './radar-grid.json'
 import {cellAt,radarImage} from './radar.mjs'
 import Access,{roles,Management} from './Access'
@@ -37,6 +38,7 @@ function Atlas({data,v,set,onRoad}){
  const [mode,change]=useState('screen')
  const lines=useRef(null)
  const radar=useRef(null)
+ const [showWater,displayWater]=useState(false)
  const [showRadar,displayRadar]=useState(false)
  const [opacity,fade]=useState(75)
  const [sample,inspect]=useState(null)
@@ -65,22 +67,29 @@ function Atlas({data,v,set,onRoad}){
  },[data])
  useEffect(()=>{
   const {map}=radar.current
-  if(!showRadar)return
-  const [west,south,east,north]=grid.bounds
-  const overlay=L.imageOverlay(radarImage(grid),[[south,west],[north,east]],{
-   pane:'tilePane',interactive:false,className:'radarPixels',alt:'October 2024 radar change'
-  }).addTo(map)
-  radar.current.overlay=overlay
+  if(!showRadar&&!showWater)return
+  function add(layer,alt,opacity,className){
+   const [west,south,east,north]=layer.bounds
+   return L.imageOverlay(radarImage(layer),[[south,west],[north,east]],{
+    pane:'tilePane',interactive:false,className:'radarPixels '+className,alt,opacity
+   }).addTo(map)
+  }
+  const change=showRadar&&add(grid,'October 2024 radar change',1,'changePixels')
+  const baseline=showWater&&add(water,'ESA WorldCover 2021 permanent water',showRadar ? .65 : .9,'waterPixels')
+  radar.current.overlay=change
   function probe({latlng}){
    const code=cellAt(grid,latlng.lat,latlng.lng)
-   inspect(code===null?'Outside radar coverage':grid.labels[code])
+   inspect(code===null?'Outside coverage':[
+    showRadar&&'Radar block · '+grid.labels[code],
+    showWater&&'2021 · '+water.labels[cellAt(water,latlng.lat,latlng.lng)]
+   ].filter(Boolean).join(' / '))
   }
   map.on('click',probe)
-  return ()=>{map.off('click',probe);overlay.remove()}
- },[data,showRadar])
+  return ()=>{map.off('click',probe);if(change)change.remove();if(baseline)baseline.remove()}
+ },[data,showRadar,showWater])
  useEffect(()=>{
   if(showRadar)radar.current.overlay.setOpacity(opacity/100)
- },[data,showRadar,opacity])
+ },[data,showRadar,showWater,opacity])
  useEffect(()=>{
   lines.current.setStyle(f=>{
    const p=f.properties
@@ -99,14 +108,20 @@ function Atlas({data,v,set,onRoad}){
   <div className="radarControls">
    <div className="line">
     <label><input type="checkbox" checked={showRadar} onChange={e=>{inspect(null);displayRadar(e.target.checked)}}/> Radar change · 7–19 Oct 2024</label>
-    {showRadar&&<label>Opacity {opacity}% <input type="range" aria-label="Radar opacity" min="0" max="100" value={opacity} onChange={e=>fade(+e.target.value)}/></label>}
+    <label><input type="checkbox" checked={showWater} onChange={e=>{inspect(null);displayWater(e.target.checked)}}/> Permanent water · 2021</label>
+    {showRadar&&<label>Radar opacity {opacity}% <input type="range" aria-label="Radar opacity" min="0" max="100" value={opacity} onChange={e=>fade(+e.target.value)}/></label>}
    </div>
    {showRadar&&<>
     <div className="legend">{grid.labels.map((name,i)=><span key={name} style={{'--swatch':grid.colors[i]}}>{name}</span>)}</div>
     <small>Both radar channels must change by at least 3 dB in the same direction. Neither pass captured the storm. Changes cannot confirm flooding.</small>
-    <div aria-live="polite">{sample?'Radar block · '+sample:'Select a point on the map to inspect a roughly 50 m block.'}</div>
     <small>Modified Copernicus Sentinel-1 data (2024) via Microsoft Planetary Computer</small>
    </>}
+   {showWater&&<>
+    <div className="legend">{water.labels.slice(1,3).map((name,i)=><span key={name} style={{'--swatch':water.colors[i+1]}}>{name}</span>)}</div>
+    <small>Blue shows blocks with permanent water mapped in 2021. Unmarked blocks may still contain water. This layer cannot establish conditions in 2024.</small>
+    <small>© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></small>
+   </>}
+   {(showRadar||showWater)&&<div aria-live="polite">{sample||'Select a point on the map to inspect a roughly 50 m block.'}</div>}
   </div>
   <div className="map" ref={ref} aria-label="Street and channel map"/>
   <div className="legend">{mode==='screen'?Object.entries(bands).map(([key,[name,color]])=><span key={key} style={{'--swatch':color}}>{name} ({counts[key]})</span>):<><span>Road</span>{low&&<span className="amber">Relative low</span>}</>}<span className="teal">Channel</span><span className="white">Junction / end</span></div>
