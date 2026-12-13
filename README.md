@@ -352,3 +352,15 @@ This is a local HTTP pilot. The original serve.py map preview remains separate a
 After signing in, use the sidebar on desktop or the navigation buttons above the title on mobile. Overview shows coverage by screening category, historical rainfall and model weather. GIS map opens a larger street workspace. Select a road and open Observations to carry that selection into the field form. Officers see the review queue instead of a submission form.
 
 Simulation and Optimization share the drain settings for the selected area. Reports uses the current rainfall scenario. Switching pilot areas resets the scenario and unsaved field inputs. Save a field entry before switching areas. Administrators can manage accounts, event visibility and intake from Administration.
+
+### Synthetic prediction demo
+
+Officers and administrators can open **Simulation** and scroll to **Synthetic test only**. Choose a fictional test case, inspect its ten inputs or filter to errors. The two model scores use a 0.5 threshold. SHAP highlights the largest absolute contribution for each model, in probability units for Random Forest and log odds for XGBoost. The table always covers all 48 test cases.
+
+The bundled replay works without optional ML packages. To regenerate it from the project root, run the following and restart the dashboard.
+
+    python -m pip install -r requirements-ml.txt
+    python synthetic_demo.py
+    npm run build
+
+The generator uses a fixed seed and an invented rule with random noise. Two fictional storms supply 320 training examples. A third uses distinct fictional road IDs. The script runs the same split and evaluation functions as the retrospective pipeline and writes only `ui/synthetic.json`. It never reads observation records or writes verified labels. Pilot area and simulation controls do not change this replay. Its metrics cannot establish field accuracy.

@@ -126,3 +126,9 @@ section p{margin-bottom:10px}
 .historyPanel{border:1px solid #b5cbd2;border-radius:12px;padding:16px;margin:16px 0;overflow-wrap:anywhere}
 .historyPanel summary{cursor:pointer;color:#096d64;font-weight:600}
 .historyPanel button{margin:8px 8px 0 0;max-width:100%;white-space:normal}
+.demo>small{display:inline-block;font-weight:700;letter-spacing:.08em;background:#fff1d1;color:#714408;padding:6px 10px;border-radius:6px}
+.demo meter{display:block;width:100%;height:18px;margin:8px 0;accent-color:#096d64}
+.demo>.line,.demo details,.demo p{margin:16px 0}
+.demo .line{flex-wrap:wrap;gap:8px}
+.demo table{table-layout:fixed}
+.demo th:first-child{width:34%}
