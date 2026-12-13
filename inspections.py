@@ -24,6 +24,8 @@ def today():
 def orders():
     with accounts.store() as db:
         db.executescript("""
+        CREATE TABLE IF NOT EXISTS inspection_reads(
+          username TEXT, alert TEXT, PRIMARY KEY(username,alert));
         CREATE TABLE IF NOT EXISTS inspections(
           id INTEGER PRIMARY KEY, segment TEXT, snapshot TEXT, road TEXT, geometry TEXT,
           officer TEXT, due TEXT, assigned_by TEXT, assigned_at TEXT,
@@ -149,3 +151,50 @@ def transition(key:int,item:Action,user=Depends(accounts.staff)):
         if not row.rowcount:
             raise HTTPException(409,"Refresh the queue and check the assigned officer and status.")
         return {"id":key}
+
+
+def notices(db,user):
+    day = today()
+    read = {r[0] for r in db.execute("SELECT alert FROM inspection_reads WHERE username=?",
+                                    (user["name"],))}
+    items = []
+    for row in db.execute("""SELECT id,segment,officer,due,status,assigned_at,closed
+            FROM inspections WHERE status!='cancelled' AND (? OR officer=?)
+            ORDER BY closed IS NOT NULL, closed DESC, due, id""",
+            (user["role"]=="admin",user["name"])):
+        kinds = []
+        if row["status"]=="completed":
+            kinds.append("completed")
+        else:
+            remaining = (date.fromisoformat(row["due"])-day).days
+            if remaining<=1:
+                kinds.append("overdue" if remaining<0 else "today" if remaining==0 else "tomorrow")
+            if row["status"]=="assigned":
+                kinds.append("assigned")
+        for kind in kinds:
+            key = f"{row['id']}/{row['assigned_at']}/{kind}"
+            items.append(dict(row,key=key,kind=kind,read=key in read))
+    return items
+
+
+@router.get("/notifications")
+def notifications(user=Depends(accounts.staff)):
+    with orders() as db:
+        return notices(db,user)
+
+
+class Receipt(Form):
+    keys: list[str] = Field(min_length=1)
+
+
+@router.post("/notifications/read")
+def mark_read(receipt:Receipt,user=Depends(accounts.staff)):
+    with orders() as db:
+        db.execute("BEGIN IMMEDIATE")
+        items = notices(db,user)
+        keys = set(receipt.keys)
+        if keys.difference(item["key"] for item in items):
+            raise HTTPException(409,"Notifications changed. Refresh and try again.")
+        db.executemany("INSERT OR IGNORE INTO inspection_reads VALUES (?,?)",
+                       [(user["name"],key) for key in keys])
+        return notices(db,user)

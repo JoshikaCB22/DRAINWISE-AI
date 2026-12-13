@@ -83,3 +83,46 @@ class Inspections(unittest.TestCase):
         as_user(self)
         self.assertEqual(self.post("/1/action",version=2,action="cancel",notes="test"),200)
         self.assertEqual(self.post(**self.item),201)
+
+    def test_notification_deadlines_and_access(self):
+        url=BASE+"/notifications"
+        self.assertEqual(self.post(**(self.item|dict(due="2026-12-15"))),201)
+        admin=self.client.get(url).json()
+        self.assertEqual([r["kind"] for r in admin],["assigned"])
+        keys=[admin[0]["key"]]
+        self.assertEqual(self.post("/notifications/read",keys=keys),200)
+        self.assertTrue(self.client.get(url).json()[0]["read"])
+        as_user(self,"alex","officer")
+        self.assertEqual(self.client.get(url).json(),[])
+        self.assertEqual(self.post("/notifications/read",keys=keys),409)
+        as_user(self,"sam","officer")
+        self.assertFalse(self.client.get(url).json()[0]["read"])
+        for d,kind in [(14,"tomorrow"),(15,"today"),(16,"overdue")]:
+            self.clock.return_value=date(2026,12,d)
+            alerts=self.client.get(url).json()
+            self.assertEqual([r["kind"] for r in alerts],[kind,"assigned"])
+            self.assertFalse(alerts[0]["read"])
+            self.assertEqual(self.post("/notifications/read",keys=[alerts[0]["key"]]),200)
+        self.assertEqual(self.post("/1/action",version=1,action="start"),200)
+        self.assertEqual([r["kind"] for r in self.client.get(url).json()],["overdue"])
+        self.assertEqual(self.post("/1/action",version=2,action="complete",notes="checked",
+                                   evidence="https://example.org/check"),200)
+        done=self.client.get(url).json()
+        self.assertEqual([r["kind"] for r in done],["completed"])
+        self.assertNotIn("evidence",done[0])
+        self.assertNotIn("notes",done[0])
+        as_user(self,"field","investigator")
+        self.assertEqual(self.client.get(url).status_code,403)
+        self.assertEqual(self.post("/notifications/read",keys=keys),403)
+
+    def test_reassignment_retires_alerts(self):
+        url=BASE+"/notifications"
+        self.post(**self.item)
+        old=self.client.get(url).json()
+        self.post("/1/schedule",officer="alex",due=self.item["due"],version=1)
+        self.assertEqual(self.post("/notifications/read",keys=[old[0]["key"]]),409)
+        as_user(self,"sam","officer")
+        self.assertEqual(self.client.get(url).json(),[])
+        as_user(self)
+        self.post("/1/action",version=2,action="cancel",notes="test")
+        self.assertEqual(self.client.get(url).json(),[])

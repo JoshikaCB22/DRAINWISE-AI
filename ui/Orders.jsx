@@ -21,7 +21,7 @@ function Schedule({data,row}){
  </>
 }
 
-export default function Orders({user,street,go}){
+export default function Orders({target,user,street,go}){
  const [scope,selectScope]=useState(null)
  const queue=React.useRef(null)
  function drill(group,status){
@@ -30,12 +30,13 @@ export default function Orders({user,street,go}){
   queue.current.scrollIntoView({block:'start'})
  }
  const admin=user.role==='admin'
- const [data,set]=useState(null),[busy,lock]=useState(false),[note,say]=useState(''),[filter,choose]=useState('open')
+ const [data,set]=useState(null),[busy,lock]=useState(false),[note,say]=useState(''),[filter,choose]=useState(target?'all':'open')
  async function run(path,body){
   lock(true);say('')
   try{
    if(body){
     await request(path,body)
+    window.dispatchEvent(new Event('inspection-change'))
     say('Saved.')
     if(!path){choose('open');selectScope(null)}
    }
@@ -47,12 +48,17 @@ export default function Orders({user,street,go}){
  function submit(path,extra){
   return e=>{e.preventDefault();run(path,{...Object.fromEntries(new FormData(e.currentTarget)),...extra})}
  }
+ const found=data?.rows.some(r=>r.id===target)
+ useEffect(()=>{
+  if(target&&found)document.getElementById('order-'+target)?.scrollIntoView({block:'center'})
+ },[target,found])
  const report=data&&inspectionReport(data,scope,filter)
  const rows=report?.rows
  return <section className="orders">
   <div className="line"><h2>{admin?'All inspections':'My inspections'} · all areas</h2>
    <button disabled={busy} onClick={()=>run()}>Refresh inspections</button></div>
   <p role="status">{note}</p>
+  {target&&data&&!found&&<p>This inspection is no longer available to your account.</p>}
   {data&&<fieldset disabled={busy}>
    {admin&&<div className="evidence">
     <div className="line"><b>{street?street.id+' · '+(street.properties.name||'Unnamed road'):'Select a road to assign an inspection.'}</b>
@@ -72,7 +78,7 @@ export default function Orders({user,street,go}){
    {rows.map(r=>{
     const [lng,lat]=r.geometry.coordinates[0]
     const action='/'+r.id+'/action'
-    return <div className="evidence" key={r.id+'-'+r.version}>
+    return <div id={'order-'+r.id} className={r.id===target?'evidence fromAlert':'evidence'} key={r.id+'-'+r.version}>
      <div className="line"><b>#{r.id} · {r.segment} · {r.road||'Unnamed road'}</b><strong>{r.status}</strong></div>
      <p>{r.officer} · Due {r.due} IST {r.overdue&&<strong className="warning">Overdue</strong>}</p>
      <small>Assigned by {r.assigned_by} · <a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/?mlat='+lat+'&mlon='+lng+'#map=18/'+lat+'/'+lng}>View segment start</a> · Snapshot {r.snapshot}</small>

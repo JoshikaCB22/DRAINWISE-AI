@@ -261,6 +261,15 @@ New submissions retain a copy of the selected road feature in the observations d
 
 The queue is stored in `data/accounts.sqlite` with the road geometry and snapshot at assignment. Keep backups private. This workflow uses the dashboard only and sends no external notifications.
 
+### In-app notifications
+
+Open **Notifications** to review current alerts across all areas. Administrators see the team queue. Officers see only their assignments. Field investigators have no access. The unread badge counts alerts, so an unstarted inspection due today can have both an assignment and a deadline alert.
+
+- Assignment alerts clear when work starts. Deadline alerts change at midnight IST from due tomorrow to due today to overdue.
+- Completion replaces outstanding alerts. Cancellation removes alerts and reassignment moves them to the new officer.
+- **Open inspection** highlights the matching record. **Mark read** and **Mark all read** save your own read state without changing the inspection. Mark all applies across filters.
+- The dashboard checks for changes every minute while visible, on returning to the tab and after local updates. Use **Refresh alerts** to check immediately.
+
 ### Inspection analytics
 
 Open **Inspections** for all-area totals. Administrators see team workload by officer and area. Officers see only their own inspections. Select a metric, officer or area to filter the queue below. The status selector narrows that queue further. The summary remains based on all records available to the signed-in account.

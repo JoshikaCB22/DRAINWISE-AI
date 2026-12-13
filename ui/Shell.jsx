@@ -3,6 +3,7 @@ import React from 'react'
 const paths={
  Overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  Map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+ Notifications:'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20h4',
  Inspections:'M4 4h16v16H4z M8 12l3 3 6-7',
  Observations:'M8 5H5v16h14V5h-3 M8 3h8v4H8z M8 12h8 M8 16h5',
  Simulation:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
@@ -28,12 +29,12 @@ export function Welcome(){
   <div className="locations">Velachery &nbsp; · &nbsp; Pallikaranai &nbsp; · &nbsp; Madipakkam</div>
  </div>
 }
-export function Sidebar({user,role,page,go,logout}){
+export function Sidebar({unread,user,role,page,go,logout}){
  const pages=Object.keys(paths).filter(p=>p!=='Exit'&&(p!=='Administration'||user.role==='admin')&&
   (user.role!=='investigator'||['Overview','Map','Observations'].includes(p)))
  return <aside><Brand/><small>CHENNAI PILOT</small>
   <nav aria-label="Workspace">{pages.map(p=><button key={p} aria-current={p===page?'page':undefined}
-   onClick={()=>go(p)}><Icon name={p}/>{p==='Map'?'GIS map':p}</button>)}</nav>
+   onClick={()=>go(p)}><Icon name={p}/>{p==='Map'?'GIS map':p}{p==='Notifications'&&unread>0&&<span className="noticeBadge">{unread}</span>}</button>)}</nav>
   <div className="identity"><div><b>{user.name}</b><small>{role}</small></div><button onClick={logout}><Icon name="Exit"/>Sign out</button></div>
  </aside>
 }

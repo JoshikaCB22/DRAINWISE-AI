@@ -1,3 +1,4 @@
+import Notifications,{useNotices} from './Notifications'
 import Orders from './Orders'
 import Inspection from './Inspection'
 import water from './water-grid.json'
@@ -167,7 +168,7 @@ function Rain({event}){
  </>
 }
 
-function Dashboard({area,user,page,go}){
+function Dashboard({area,user,page,go,target}){
  const [road,setRoad]=useState(null)
  const [focus,locate]=useState(null)
  const [v,setScenario]=useState(initial)
@@ -202,7 +203,7 @@ function Dashboard({area,user,page,go}){
    {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
   </div>
  </main>
- {!field&&page==='Inspections'&&<Orders user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
+ {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
  {overview&&<Weather area={area}/>}
  <div hidden={page!=='Observations'}><Field user={user} map={map} road={road} setRoad={setRoad}/></div>
  {!field&&<>
@@ -220,16 +221,19 @@ function Dashboard({area,user,page,go}){
 function App({user,logout}){
  const [areas,list]=useState([]),[area,select]=useState('Velachery'),[error,fail]=useState('')
  const [page,navigate]=useState('Overview')
- const go=p=>{navigate(p);window.scrollTo(0,0)}
+ const [target,point]=useState(null)
+ const feed=useNotices(user.role!=='investigator',page)
+ const go=(p,id=null)=>{point(id);navigate(p);window.scrollTo(0,0)}
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
- const titles={Inspections:'Road inspections',Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
+ const titles={Notifications:"Notifications",Inspections:'Road inspections',Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
  return <div className="workspace">
-  <Sidebar user={user} role={roles[user.role]} page={page} go={go} logout={logout}/>
+  <Sidebar unread={feed.unread.length} user={user} role={roles[user.role]} page={page} go={go} logout={logout}/>
   <article>
    <div className="line title"><div><small>{roles[user.role]} / Chennai</small><h1>{titles[page]}</h1></div>
-   {page!=='Administration'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
+   {page!=='Administration'&&page!=='Notifications'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
    {page==='Administration'&&user.role==='admin'&&<Management user={user}/>}
-   {error||<Dashboard user={user} page={page} go={go} key={area} area={area}/>}
+   {page==='Notifications'&&user.role!=='investigator'&&<Notifications feed={feed} open={id=>go('Inspections',id)}/>}
+   {error||<Dashboard target={target} user={user} page={page} go={go} key={area} area={area}/>}
   </article></div>
 }
 createRoot(document.getElementById('root')).render(<Access>{(user,logout)=><App user={user} logout={logout}/>}</Access>)

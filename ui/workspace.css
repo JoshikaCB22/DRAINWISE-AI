@@ -159,3 +159,9 @@ aside nav svg{width:15px}
  .orderPaper thead{display:table-header-group}
  .orderPaper tr{break-inside:avoid}
 }
+
+.noticeBadge{border-radius:12px;background:#57e6ce;color:#082735;padding:1px 7px;font-size:12px;font-weight:700}
+.notice{padding:16px;margin-top:12px;border:1px solid #527281;border-radius:10px;overflow-wrap:anywhere}
+.notice[data-read=false]{border-left:4px solid #48e0c3}
+.notice strong{color:#62e0cd;font-size:13px}
+.orders .fromAlert{outline:3px solid #57e6ce}
