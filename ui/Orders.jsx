@@ -1,5 +1,6 @@
 import Analytics from './Analytics'
-import {matches} from './metrics.mjs'
+import {inspectionReport} from './inspectionReport.mjs'
+import InspectionReport from './InspectionReport'
 import React,{useEffect,useState} from 'react'
 
 async function request(path='',body){
@@ -46,7 +47,8 @@ export default function Orders({user,street,go}){
  function submit(path,extra){
   return e=>{e.preventDefault();run(path,{...Object.fromEntries(new FormData(e.currentTarget)),...extra})}
  }
- const rows=data?.rows.filter(r=>matches(r,scope)).filter(r=>filter==='all'||(filter==='open'?!r.closed:filter==='overdue'?r.overdue:r.status===filter))
+ const report=data&&inspectionReport(data,scope,filter)
+ const rows=report?.rows
  return <section className="orders">
   <div className="line"><h2>{admin?'All inspections':'My inspections'} · all areas</h2>
    <button disabled={busy} onClick={()=>run()}>Refresh inspections</button></div>
@@ -63,8 +65,9 @@ export default function Orders({user,street,go}){
     <h3>Queue · {scope?.name||'All areas'} · {rows.length}</h3>
     {scope&&<button onClick={()=>selectScope(null)}>Clear group</button>}
     <select aria-label="Inspection status" value={filter} onChange={e=>choose(e.target.value)}>
-     {['open','overdue','assigned','in progress','completed','cancelled','all'].map(f=><option key={f} value={f}>{f[0].toUpperCase()+f.slice(1)}</option>)}
+     {['open','overdue','assigned','in progress','completed','cancelled','all'].map(f=><option key={f} value={f}>{f==='all'?'All statuses':f[0].toUpperCase()+f.slice(1)}</option>)}
     </select></div>
+   <InspectionReport report={report} user={user}/>
    {!rows.length&&<p>No matching inspections.</p>}
    {rows.map(r=>{
     const [lng,lat]=r.geometry.coordinates[0]

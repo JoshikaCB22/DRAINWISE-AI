@@ -29,7 +29,7 @@ export function summary(roads,depth){
  return {...counts,total:roads.length,eligible:roads.length-counts.unknown}
 }
 
-function cell(value){
+export function cell(value){
  let text=String(value??'')
  if(typeof value==='string'&&/^\s*[=+@-]/.test(text))text="'"+text
  return '"'+text.replaceAll('"','""')+'"'

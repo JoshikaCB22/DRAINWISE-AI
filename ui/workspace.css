@@ -143,3 +143,19 @@ aside nav svg{width:15px}
 .loadTrack{height:4px;margin-top:7px;background:#37566a}
 .loadTrack i{display:block;height:100%;background:#62e0cd}
 .inspectionMetrics .pastDue{color:#ffab91}
+
+.orderExports{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+.orderExports small{flex-basis:100%}
+.orderPaper{display:none}
+@media print{
+ .orders>*:not(fieldset),.orders fieldset>*:not(.orderPaper){display:none!important}
+ .workspace .orders,.orders fieldset,.orderPaper{display:block;width:100%;padding:0;margin:0;border:0;background:white;color:#123344}
+ .orderPaper,.orderPaper p{font-size:9pt;color:#123344}
+ .orderPaper h1{font-size:19pt;margin:6pt 0}
+ .orderPaper h2{font-size:13pt;margin:16pt 0 6pt;break-after:avoid}
+ .orderPaper table{width:100%;border-collapse:collapse;font-size:8pt}
+ .orderPaper th,.orderPaper td{padding:5pt 3pt;border-bottom:1px solid #a9bbbf;text-align:left;overflow-wrap:anywhere}
+ .orderPaper th{color:#006558;border-top:2px solid #006558}
+ .orderPaper thead{display:table-header-group}
+ .orderPaper tr{break-inside:avoid}
+}

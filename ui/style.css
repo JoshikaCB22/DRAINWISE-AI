@@ -95,7 +95,7 @@ section p{margin-bottom:10px}
 .paper{display:none}
 @media(max-width:760px){.comparisons,.filters{grid-template-columns:1fr}.reportTable table{min-width:740px}}
 @media print{
- header,article>*:not(.report),.report :is(.filters,.actions,.pager,.reportTable){display:none!important}
+ header,article>*:not(.report):not(.orders),.report :is(.filters,.actions,.pager,.reportTable){display:none!important}
  article,.report{width:100%;margin:0;padding:0;border:0}
  .paper{display:block}
  .comparisons{grid-template-columns:repeat(3,1fr)}

@@ -267,6 +267,16 @@ Open **Inspections** for all-area totals. Administrators see team workload by of
 
 Completion is completed inspections divided by all non-cancelled inspections. A dash means there is no denominator. Open work includes assigned and in-progress inspections. Overdue is a subset of open work, calculated by the server using the current date in India. Workload bars scale to the largest open count in each table. Reassigned work counts under the current officer. Refresh after another user changes records or the date changes.
 
+### Export inspection reports
+
+In **Inspections**, refresh the queue, choose an area or officer if needed, then select the status. The queue defaults to open work. Choose **All statuses** for completion percentages. Exports use the filtered queue, while the dashboard totals above it retain their full scope.
+
+- **Download inspections CSV** includes every matching assignment, its timestamps, road snapshot and whether completion evidence is linked.
+- **Download area summary CSV** groups matching assignments by pilot area.
+- **Print / Save PDF** opens the browser print dialog with the area summary and all matching records. Select Save as PDF to keep a copy.
+
+An officer can export only their own records. Reports exclude findings, cancellation notes and evidence links. They still contain officer names and road locations. Keep them private.
+
 ## Local access controls
 
 Use the administrator panel to create separate accounts for each participant. Keep the host and data directory private. Login sessions last up to eight hours. Disabling a user revokes their sessions. Sign out on shared machines.
