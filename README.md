@@ -261,6 +261,12 @@ New submissions retain a copy of the selected road feature in the observations d
 
 The queue is stored in `data/accounts.sqlite` with the road geometry and snapshot at assignment. Keep backups private. This workflow uses the dashboard only and sends no external notifications.
 
+### Inspection analytics
+
+Open **Inspections** for all-area totals. Administrators see team workload by officer and area. Officers see only their own inspections. Select a metric, officer or area to filter the queue below. The status selector narrows that queue further. The summary remains based on all records available to the signed-in account.
+
+Completion is completed inspections divided by all non-cancelled inspections. A dash means there is no denominator. Open work includes assigned and in-progress inspections. Overdue is a subset of open work, calculated by the server using the current date in India. Workload bars scale to the largest open count in each table. Reassigned work counts under the current officer. Refresh after another user changes records or the date changes.
+
 ## Local access controls
 
 Use the administrator panel to create separate accounts for each participant. Keep the host and data directory private. Login sessions last up to eight hours. Disabling a user revokes their sessions. Sign out on shared machines.

@@ -82,7 +82,7 @@ def queue(user=Depends(accounts.staff)):
             rows.append(row)
         officers = [r[0] for r in db.execute(
             "SELECT name FROM users WHERE role='officer' AND active=1 ORDER BY name")] if admin else []
-        return dict(rows=rows,officers=officers,today=day)
+        return dict(rows=rows,officers=officers,today=day,areas=list(WINDOWS))
 
 
 @router.post("",status_code=201)

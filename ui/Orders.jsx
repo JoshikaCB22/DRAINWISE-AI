@@ -1,3 +1,5 @@
+import Analytics from './Analytics'
+import {matches} from './metrics.mjs'
 import React,{useEffect,useState} from 'react'
 
 async function request(path='',body){
@@ -19,6 +21,13 @@ function Schedule({data,row}){
 }
 
 export default function Orders({user,street,go}){
+ const [scope,selectScope]=useState(null)
+ const queue=React.useRef(null)
+ function drill(group,status){
+  selectScope(group)
+  choose(status)
+  queue.current.scrollIntoView({block:'start'})
+ }
  const admin=user.role==='admin'
  const [data,set]=useState(null),[busy,lock]=useState(false),[note,say]=useState(''),[filter,choose]=useState('open')
  async function run(path,body){
@@ -27,7 +36,7 @@ export default function Orders({user,street,go}){
    if(body){
     await request(path,body)
     say('Saved.')
-    if(!path)choose('open')
+    if(!path){choose('open');selectScope(null)}
    }
    set(await request())
   }catch(e){say(e.message)}
@@ -37,7 +46,7 @@ export default function Orders({user,street,go}){
  function submit(path,extra){
   return e=>{e.preventDefault();run(path,{...Object.fromEntries(new FormData(e.currentTarget)),...extra})}
  }
- const rows=data?.rows.filter(r=>filter==='all'||(filter==='open'?!r.closed:filter==='overdue'?r.overdue:r.status===filter))
+ const rows=data?.rows.filter(r=>matches(r,scope)).filter(r=>filter==='all'||(filter==='open'?!r.closed:filter==='overdue'?r.overdue:r.status===filter))
  return <section className="orders">
   <div className="line"><h2>{admin?'All inspections':'My inspections'} · all areas</h2>
    <button disabled={busy} onClick={()=>run()}>Refresh inspections</button></div>
@@ -49,7 +58,10 @@ export default function Orders({user,street,go}){
     {street&&(data.rows.some(r=>r.segment===street.id&&!r.closed)?<p>Already assigned. See open inspections.</p>:
      <form onSubmit={submit('',{segment:street.id,snapshot:street.properties.snapshot})}><Schedule data={data}/></form>)}
    </div>}
-   <div className="line"><p>{data.rows.filter(r=>!r.closed).length} open · {data.rows.filter(r=>r.overdue).length} overdue · {data.rows.filter(r=>r.status==='completed').length} completed</p>
+   <Analytics data={data} admin={admin} drill={drill}/>
+   <div className="line" ref={queue}>
+    <h3>Queue · {scope?.name||'All areas'} · {rows.length}</h3>
+    {scope&&<button onClick={()=>selectScope(null)}>Clear group</button>}
     <select aria-label="Inspection status" value={filter} onChange={e=>choose(e.target.value)}>
      {['open','overdue','assigned','in progress','completed','cancelled','all'].map(f=><option key={f} value={f}>{f[0].toUpperCase()+f.slice(1)}</option>)}
     </select></div>

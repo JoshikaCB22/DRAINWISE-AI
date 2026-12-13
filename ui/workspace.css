@@ -126,3 +126,20 @@ aside nav svg{width:15px}
 .orders summary{cursor:pointer;margin-top:12px}
 .orders textarea{font:inherit;padding:8px;border-radius:6px;min-height:68px;resize:vertical}
 .orders a{color:#75e6d8}
+
+.inspectionMetrics{margin:18px 0 26px}
+.metricCards,.workloads{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,138px),1fr))}
+.metricCards button{background:#13374c;color:#cee1ee;border:1px solid #346078;text-align:left;padding:16px}
+.metricCards button:hover{border-color:#62e0cd}
+.metricCards strong{display:block;color:#62e0cd;font-size:26px;margin-top:5px}
+.workloads{grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));margin:16px 0 8px}
+.workload{min-width:0;padding:14px;background:#102f43;border-radius:12px}
+.workload h3{margin:0 0 8px}
+.metricsScroll{overflow-x:auto}
+.workload table{width:100%;font-size:13px;border-collapse:collapse}
+.workload th,.workload td{padding:9px 5px;text-align:right;border-bottom:1px solid #315469}
+.workload th:first-child{text-align:left}
+.workload button{padding:0;background:none;color:#84ebe0;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere;text-align:left}
+.loadTrack{height:4px;margin-top:7px;background:#37566a}
+.loadTrack i{display:block;height:100%;background:#62e0cd}
+.inspectionMetrics .pastDue{color:#ffab91}
