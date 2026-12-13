@@ -28,3 +28,30 @@ class Satellite(unittest.TestCase):
             self.assertIn(classify(value), ("other_unknown", "cloud"))
         with self.assertRaises(ValueError):
             classify(99)
+
+    def test_radar_window(self):
+        from datetime import timedelta
+        from radar import interval, phase, bounds
+        start, stop = interval(self.event)
+        left, right = bounds(self.event)
+        self.assertEqual(phase(self.event,left),"before")
+        self.assertEqual(phase(self.event,start),"during")
+        self.assertEqual(phase(self.event,stop-timedelta(seconds=1)),"during")
+        self.assertEqual(phase(self.event,stop),"after")
+        self.assertIsNone(phase(self.event,right))
+        with self.assertRaises(ValueError):
+            phase(self.event,start.replace(tzinfo=None))
+
+    def test_radar_footprint(self):
+        from importlib.util import find_spec
+        if not find_spec("shapely"):
+            self.skipTest("Install optional shapely for radar geometry")
+        from radar import coverage
+        from shapely.geometry import box, mapping
+        result = coverage(mapping(box(80.19,12.92,80.24,12.96)))
+        self.assertEqual(result,dict(Pallikaranai="full",Madipakkam="partial",Velachery="none"))
+
+    def test_incomplete_radar_search(self):
+        from radar import audit
+        with self.assertRaises(ValueError):
+            audit(self.event,"sentinel-1-rtc",dict(features=[],links=[dict(rel="next")]))
