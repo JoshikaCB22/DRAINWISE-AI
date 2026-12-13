@@ -2,7 +2,7 @@
 
 After generating the pilot layers as described in README.md, run `python history.py` and inspect `data/review.json`. Run `python -m unittest` for tests.
 
-The CSV contains 22 location references across four rain events. Each row links to its source. Dates are publication dates in India, not timestamps for rainfall joins. Bazaar Road is the local search name for the reported Madipakkam Bazaar Road towards Velachery. The area spelling Palikaranai is normalized to Pallikaranai.
+The CSV contains 26 location references across four rain events. Each row links to its source. Dates are publication dates in India, not timestamps for rainfall joins. Bazaar Road is the local search name for the reported Madipakkam Bazaar Road towards Velachery. The area spelling Palikaranai is normalized to Pallikaranai.
 
 Area reports stay at area level. Exact normalized road names within the study window produce candidates only. Check direction, landmarks and historical geometry against each source before assigning any segment. Never count multiple mentions as separate storms or infer dry roads from missing reports. Training needs independently verified positives and dry observations across more storms.
 
@@ -45,3 +45,9 @@ All dates are IST. All 28 product records have relative orbit 92, descending. Ni
 The October 2024 pair is a candidate for examining change around the event. A later pass could miss short-lived flooding. Earlier conditions could already include standing water. Footprint coverage says nothing about valid pixels, radar shadows or water depth. This audit has no backscatter measurements and creates no road labels.
 
 Catalog metadata for Copernicus Sentinel-1 via [Earth Search](https://earth-search.aws.element84.com/v1/collections/sentinel-1-grd) and [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc). Catalog contents may change.
+
+## December 2023 evidence review
+
+Four additional references cover Velachery evacuations, a Madipakkam residential video and a shared photo report for Madipakkam and Pallikaranai. The last two locations share one source. All four remain area-level evidence. The current pilot extracts yield 12 area-only references, seven unmatched names and seven references with candidate roads across all four events.
+
+A [later account](https://nammamadipakkam.com/news/2023-12-11-a-city-rising-again-field-notes-from-the-chennai/) describes flooding on Velachery–Madipakkam Road on December 6. Its December 11 publication falls outside the event window, so it stays here for follow-up. The exact segment and observation hour remain unresolved.

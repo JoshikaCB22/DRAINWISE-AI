@@ -18,6 +18,15 @@ class Reports(unittest.TestCase):
             with self.assertRaises(ValueError):
                 review(rows, Path())
 
+    def test_publication_window(self):
+        from datetime import date
+        periods = {"test": (date(2023,12,5), date(2023,12,7))}
+        for day in ("05", "07"):
+            review([dict(self.row, report_date="2023-12-"+day)], Path(), periods)
+        for row in [dict(self.row, storm="missing"), dict(self.row, report_date="2023-12-11")]:
+            with self.assertRaises(ValueError):
+                review([row], Path(), periods)
+
     def test_candidates(self):
         with TemporaryDirectory() as folder:
             props = dict(area="Madipakkam", name="Bazaar Road", snapshot="test")

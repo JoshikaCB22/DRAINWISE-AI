@@ -10,6 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from landcover import sample
+from history import validate_period
 from pilot import WINDOWS
 from extract_channels import channel_layer, expanded
 
@@ -193,8 +194,8 @@ def build(db, folder, rain, events=None):
         with rain.open(newline="", encoding="utf-8") as stream:
             db.executemany("INSERT INTO rainfall VALUES (?,?,?,?,?,?,?,?,?)", rain_rows(stream))
     for i, report in enumerate(json.loads((folder/"review.json").read_bytes()), 1):
-        if events and report["storm"] not in periods:
-            raise ValueError("Report references unknown event")
+        if events:
+            validate_period(report, periods)
         db.execute("INSERT INTO reports VALUES (?,?,?,?,?,?,?)",
                    (i, report["area"], report["storm"], report["report_date"],
                     report["road"], report["source"], report["status"]))
