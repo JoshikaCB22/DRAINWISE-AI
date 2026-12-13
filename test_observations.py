@@ -120,3 +120,28 @@ class EvidenceRegister(unittest.TestCase):
         report = readiness(rows)
         self.assertFalse(report["ready"])
         self.assertEqual(report["exclusions"],{"Overlap":1})
+
+    def test_csv_import(self):
+        url = BASE+"/import"
+        header = "segment_id,snapshot,observed_utc,outcome,source_url,depth_cm\n"
+        row = "Velachery/1/0,v1,2021-01-05T01:00Z,dry,https://example.org,0\n"
+        second = row.replace("01:00Z","02:00Z").replace("dry","flooded").replace(",0\n",",\n")
+        def send(content, commit=True):
+            return self.client.post(url,json=dict(content=header+content,commit=commit))
+        self.assertEqual(len(send(row+second,False).json()["preview"]),2)
+        for bad in (row.replace("01:00Z","06:30+05:30"),row.replace("v1","old"),
+                    row.replace("https","http"),row.replace("dry","flooded"),row.replace("Z","")):
+            result = send(row+bad).json()
+            self.assertEqual(result["saved"],0)
+            self.assertEqual(result["errors"][0][0],3)
+        self.assertEqual(self.client.get(BASE).json(),[])
+        self.assertEqual(send(row+second).json()["saved"],2)
+        self.assertEqual(send(row).json()["saved"],0)
+        self.assertEqual([r["status"] for r in self.client.get(BASE).json()],["pending"]*2)
+        self.assertEqual(self.decide("fixture","pending"),409)
+        self.assertEqual(send(row*501).status_code,422)
+        with patch("observations.accounts.intake",return_value=False):
+            self.assertEqual(send(row).status_code,409)
+        for role in ("officer","investigator"):
+            as_user(self,"staff",role)
+            self.assertEqual(send(row).status_code,403)

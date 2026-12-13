@@ -224,6 +224,13 @@ Records and photo copies persist in data/observations.sqlite outside the regener
 
 Export ML labels downloads verified.csv for approved records passing the individual checks in ml.py. Build the four-event database first. Photo-only observations, times outside the event coverage, mismatched snapshots, missing preceding rainfall and non-hourly UTC timestamps cannot be exported. For example, 12:30 IST is 07:00 UTC. Never adjust actual time to force a match. Retain new events for later coverage expansion. Run python ml.py --labels PATH_TO_CSV to check whether the export also meets the training split requirements. Approval never triggers training.
 
+## Import historical observations
+
+1. Sign in as an administrator and open **Observations**. Select a road, expand **Import historical observations from CSV** and download the template. Selecting a road fills its segment ID and map snapshot in the first row.
+2. Keep the header and supply one observation per row. Use UTF-8 CSV, up to 500 rows and 1 MB. Enter the exact ISO time with a timezone in `observed_utc` (for example `2023-12-04T08:30:00+05:30`), `dry` or `flooded`, and an HTTPS evidence URL. Leave unknown depth blank. If supplied, depth in centimetres must be zero for dry and positive for flooded.
+3. Choose the file to preview normalized UTC times. Correct any errors and select the file again. The app checks repeated segment/time pairs in the file and active submissions. One invalid row prevents the entire batch from being saved.
+4. Confirm the import. Each record enters the pending queue under your account. Two other reviewers must check the evidence independently. Importing a URL checks its format only. It does not verify the source or train a model.
+
 ## Check ML training readiness
 
 Administrators and municipal officers can open **Observations → ML training readiness** and select **Refresh** after data changes. The report uses the default all-area split from `ml.py`. It reserves the latest event with eligible observations for testing and removes earlier observations on the same OSM ways from training. Training needs two earlier events after removal. Both sets need explicit dry and flooded observations. Expand the exclusions to see why approved records were skipped. A passing check only means the dataset meets the minimum split requirements. It does not train a model or establish accuracy.

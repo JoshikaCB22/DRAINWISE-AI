@@ -13,7 +13,7 @@ from typing import Literal
 import accounts
 from fastapi import Depends, APIRouter, HTTPException, Response
 from PIL import Image, ImageOps
-from pydantic import BaseModel, Field, HttpUrl, ConfigDict
+from pydantic import ValidationError, BaseModel, Field, HttpUrl, ConfigDict
 
 from ml import FIELDS, examples, partition, split
 from pilot import WINDOWS
@@ -79,17 +79,28 @@ def clean_photo(encoded):
 def submit(item: Record, user=Depends(accounts.submitter)):
     if not accounts.intake():
         raise HTTPException(409, "Observation intake is paused")
+    prepared = prepare(item,{})
+    try:
+        with database() as db:
+            return insert(db, prepared, user["name"])
+    except sqlite3.IntegrityError as exc:
+        raise HTTPException(409, "An observation already exists at this segment and time.") from exc
+
+
+def prepare(item, layers):
     area = item.segment_id.split("/")[0]
     if area not in WINDOWS:
         raise HTTPException(422, "Unknown pilot area")
-    layer = DATA/f"{area}.terrain.geojson"
-    if not layer.exists():
-        raise HTTPException(503, "Road layer unavailable")
-    feature = next((f for f in json.loads(layer.read_bytes())["features"]
-                    if f["id"] == item.segment_id and f["properties"]["snapshot"] == item.snapshot
-                    and f["properties"]["kind"] == "road"), None)
+    if area not in layers:
+        layer = DATA/f"{area}.terrain.geojson"
+        if not layer.exists():
+            raise HTTPException(503, "Road layer unavailable")
+        layers[area] = {(f["id"], f["properties"]["snapshot"]): f
+                        for f in json.loads(layer.read_bytes())["features"]
+                        if f["properties"]["kind"] == "road"}
+    feature = layers[area].get((item.segment_id,item.snapshot))
     if feature is None:
-        raise HTTPException(409, "Road snapshot changed. Reload and reselect the road.")
+        raise HTTPException(409, "Unknown road or changed snapshot. Check the selected road.")
     stamp = item.observed_utc
     if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
         raise HTTPException(422, "Use a past time with a timezone.")
@@ -101,20 +112,88 @@ def submit(item: Record, user=Depends(accounts.submitter)):
     photo = clean_photo(item.photo)
     if not url and not photo:
         raise HTTPException(422, "Attach a photo or an HTTPS evidence link.")
+    return item, feature, stamp.astimezone(timezone.utc).isoformat(), photo
+
+
+def insert(db, prepared, actor):
+    item, feature, stamp, photo = prepared
+    url = item.source_url
+    db.execute("""CREATE TABLE IF NOT EXISTS road_snapshots(
+        segment_id TEXT, snapshot TEXT, feature TEXT, PRIMARY KEY(segment_id,snapshot))""")
+    db.execute("INSERT OR IGNORE INTO road_snapshots VALUES(?,?,?)",
+               (item.segment_id,item.snapshot,json.dumps(feature)))
+    row = db.execute("""INSERT INTO observations
+        (segment_id,snapshot,observed_utc,outcome,source_url,depth_cm,photo,submitted_by)
+        VALUES (?,?,?,?,?,?,?,?)""", (item.segment_id, item.snapshot,
+        stamp, item.outcome,
+        str(url) if url else None, item.depth_cm, photo, actor))
+    return {"id": row.lastrowid}
+
+
+COLUMNS = ["segment_id","snapshot","observed_utc","outcome","source_url","depth_cm"]
+
+
+class Batch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    content: str = Field(max_length=1000000)
+    commit: bool = Field(default=False, strict=True)
+
+
+@router.post("/import")
+def import_csv(batch: Batch, user=Depends(accounts.admin)):
+    if not accounts.intake():
+        raise HTTPException(409, "Observation intake is paused")
+    reader = csv.reader(io.StringIO(batch.content.lstrip("\ufeff"), newline=""), strict=True)
+    layers, seen, errors, prepared = {}, set(), [], []
     try:
-        with database() as db:
-            db.execute("""CREATE TABLE IF NOT EXISTS road_snapshots(
-                segment_id TEXT, snapshot TEXT, feature TEXT, PRIMARY KEY(segment_id,snapshot))""")
-            db.execute("INSERT OR IGNORE INTO road_snapshots VALUES(?,?,?)",
-                       (item.segment_id,item.snapshot,json.dumps(feature)))
-            row = db.execute("""INSERT INTO observations
-                (segment_id,snapshot,observed_utc,outcome,source_url,depth_cm,photo,submitted_by)
-                VALUES (?,?,?,?,?,?,?,?)""", (item.segment_id, item.snapshot,
-                stamp.astimezone(timezone.utc).isoformat(), item.outcome,
-                str(url) if url else None, item.depth_cm, photo, user["name"]))
-            return {"id": row.lastrowid}
-    except sqlite3.IntegrityError as exc:
-        raise HTTPException(409, "An observation already exists at this segment and time.") from exc
+        if next(reader, None) != COLUMNS:
+            raise HTTPException(422, "Use the downloaded CSV header without changes.")
+        for number, values in enumerate(reader, 2):
+            if number > 501:
+                raise HTTPException(422, "Limit each import to 500 records.")
+            if len(values) != len(COLUMNS):
+                errors.append([number, "Expected six fields."])
+                continue
+            row = dict(zip(COLUMNS, (v.strip() for v in values)))
+            row["depth_cm"] = row["depth_cm"] or None
+            try:
+                if "T" not in row["observed_utc"]:
+                    raise HTTPException(422, "Use ISO date and time with T and a timezone.")
+                entry = prepare(Record(**row), layers)
+            except ValidationError as exc:
+                issue = exc.errors()[0]
+                errors.append([number, f"{issue['loc'][0]} · {issue['msg']}"])
+                continue
+            except HTTPException as exc:
+                errors.append([number, exc.detail])
+                continue
+            key = (entry[0].segment_id,entry[2])
+            if key in seen:
+                errors.append([number, "Duplicate segment and time in file."])
+                continue
+            seen.add(key)
+            prepared.append((number,entry))
+    except csv.Error as exc:
+        raise HTTPException(422, f"Malformed CSV near line {reader.line_num}.") from exc
+    if not prepared and not errors:
+        raise HTTPException(422, "Add observations below the header.")
+    valid = []
+    with database() as db:
+        for number, entry in prepared:
+            if db.execute("""SELECT 1 FROM observations WHERE segment_id=? AND observed_utc=?
+                    AND status!='rejected' AND submitted_by IS NOT NULL""",
+                    (entry[0].segment_id,entry[2])).fetchone():
+                errors.append([number,"Already recorded at this segment and time."])
+            else:
+                valid.append(entry)
+        save = batch.commit and not errors
+        if save:
+            for entry in valid:
+                insert(db, entry, user["name"])
+    return dict(saved=len(valid) if save else 0, errors=sorted(errors),
+                preview=[dict(segment_id=item.segment_id, time=stamp, outcome=item.outcome,
+                              depth=item.depth_cm, url=str(item.source_url))
+                         for item, _, stamp, _ in valid])
 
 
 @router.get("")

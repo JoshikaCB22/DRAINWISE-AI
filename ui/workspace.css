@@ -95,3 +95,10 @@ aside nav svg{width:15px}
 .readiness th,.readiness td{text-align:right;padding:8px 3px;border-bottom:1px solid #8199ac55}
 .readiness th:first-child{text-align:left}
 .readiness summary{cursor:pointer;margin-bottom:10px}
+
+.csvImport{padding:14px 0}
+.csvImport summary{cursor:pointer;font-weight:600}
+.csvImport label{display:block;margin-top:12px}
+.csvImport a{color:inherit;text-decoration:underline}
+.csvRows{max-height:240px;overflow:auto;overflow-wrap:anywhere}
+.csvImport button{margin:8px 8px 0 0}

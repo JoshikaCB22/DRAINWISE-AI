@@ -21,6 +21,45 @@ async function encode(file){
  })
 }
 
+function CsvImport({street,onSaved,busy}){
+ const [batch,set]=useState(null),[note,say]=useState(''),[working,lock]=useState(false)
+ const header='segment_id,snapshot,observed_utc,outcome,source_url,depth_cm\r\n'
+ const template=header+(street?street.id+','+street.properties.snapshot+',,,,\r\n':'')
+ async function check(file){
+  const commit=!file
+  lock(true);say('')
+  if(file)set(null)
+  try{
+   if(file?.size>1000000)throw Error('Use a CSV under 1 MB.')
+   const content=file?new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()):batch.content
+   const result=await (await request('/import',{content,commit})).json()
+   if(result.saved){
+    set(null)
+    say(result.saved+(result.saved===1?' observation':' observations')+' saved for review.')
+    await onSaved()
+   }else set({...result,content})
+  }catch(e){say(e.message)}
+  finally{lock(false)}
+ }
+ return <details className="csvImport">
+  <summary>Import historical observations from CSV</summary>
+  <p>Choose a road above to include its ID and snapshot in the template. Use dry or flooded, an HTTPS evidence link and the actual time with zone, e.g. 2023-12-04T08:30:00+05:30. Depth is optional.</p>
+  <a download="observations-template.csv" href={'data:text/csv;charset=utf-8,'+encodeURIComponent(template)}>Download CSV template</a>
+  <label>Preview CSV · up to 500 rows, 1 MB<input type="file" accept=".csv,text/csv" disabled={busy||working}
+   onChange={e=>{const file=e.target.files[0];e.target.value='';if(file)check(file)}}/></label>
+  <p role="status">{working?'Checking file…':note}</p>
+  {batch&&<>
+   <p>{batch.preview.length} valid · {batch.errors.length} errors · Nothing saved yet.</p>
+   <div className="csvRows">
+    {batch.errors.map(([n,msg])=><p key={n}>Row {n} · {msg}</p>)}
+    {batch.preview.map(r=><p key={r.segment_id+r.time}>{r.segment_id} · {r.time} · {r.outcome} {r.depth!=null&&r.depth+' cm'} · {r.url}</p>)}
+   </div>
+   {batch.errors.length?<p>Correct the file and select it again.</p>:<button disabled={busy||working} onClick={()=>check(null)}>Import {batch.preview.length} for review</button>}
+   <button disabled={working} onClick={()=>set(null)}>Cancel preview</button>
+  </>}
+ </details>
+}
+
 function Readiness({data}){
  if(!data)return null
  const {ready,approved,eligible,pending,train,test,held_event,withheld,blockers,exclusions}=data
@@ -93,6 +132,7 @@ export default function Field({map,road,setRoad,user}){
   <label>Road segment<select aria-label="Road segment" value={road||''} onChange={e=>setRoad(e.target.value)}>
    <option value="">Choose a segment</option>{map.roads.map(f=><option key={f.id} value={f.id}>{f.properties.name||'Unnamed'} · {f.id}</option>)}
   </select></label>
+  {user.role==='admin'&&<CsvImport street={street} busy={busy} onSaved={()=>{choose('open');return run(async()=>'Queue refreshed')}}/>}
   {street&&<form key={road} onSubmit={save}>
    <label>Observation time (IST)<input name="time" type="datetime-local" required/></label>
    <label>Condition<select name="outcome" required defaultValue=""><option value="">Choose condition</option><option value="flooded">Flooded</option><option value="dry">Dry</option></select></label>
