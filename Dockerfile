@@ -14,7 +14,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends libgomp1 ca-cer
     && install -d -o pilot -g pilot /app/data
 COPY requirements.txt ./
 RUN python -m pip install --no-cache-dir -r requirements.txt
-COPY *.py events.csv reports.csv channel-source.json ./
+COPY *.py events.csv reports.csv channel-source.json cover.bin ./
 COPY ui/index.html ./ui/index.html
 COPY --from=web /build/dist/ ./dist/
 USER pilot

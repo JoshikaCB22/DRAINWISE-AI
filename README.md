@@ -138,7 +138,8 @@ Use the optional --rain argument with a different generated rainfall CSV. Open d
 
 ```sql
 SELECT area, name, end_ist, surface_m, grade_pct, precip_6h_mm,
-       channel_distance_m, density_km_km2, channels_missing, edge_window
+       channel_distance_m, density_km_km2, channels_missing, edge_window,
+       land_cover, built_up_pct, water_distance_m
 FROM street_hour
 WHERE area = 'Velachery' AND end_ist = '2023-12-04T12:30:00+05:30'
 ORDER BY id LIMIT 20;
@@ -148,6 +149,23 @@ ORDER BY id LIMIT 20;
 - channels_missing means no usable channels in the extract. Both metrics then stay NULL. Zero density only means no mapped length within the disk. edge_window flags disks extending outside the study window. More distant channels outside the extract may also affect nearest distances. These flags and terrain_status indicate limitations, not calibrated confidence.
 - rainfall joins by area in the street_hour view. The key is segment id plus end_utc. Keep shared storm and grid hours together in evaluation. grade_missing and rain_incomplete expose missing grade and six-hour totals.
 - reports and review hold source evidence separately. Only join review for manual checks using id and snapshot. Never use report matches as predictive features or ground truth. The map snapshot postdates the storm. Verify historical conditions before training. No capacity, flood probabilities or dry labels are inferred.
+
+### Street land cover
+
+Click a road on the map to inspect its midpoint. Rebuild older databases with
+`python features.py --events events.csv` while the dashboard is stopped.
+
+- `land_cover` is the most frequent class among pixel centres within 100 m. Ties show Mixed.
+- `built_up_pct` is the percentage of those pixels classified as built-up (50). This proxy can miss pavement and does not measure impervious area directly.
+- `water_distance_m` approximates the shortest distance to a permanent water pixel (80), measured to its edge in a local projection. Zero means the midpoint touches or lies inside that class. This is independent of mapped channels and temporary flooding.
+- Missing data or crop boundaries that prevent a reliable result yield NULL. Only the two numeric fields enter the model. They are masked through 2021 to avoid using later observations from that year. Historical evaluation still uses retrospective maps.
+
+The bundled zlib-compressed byte grid preserves the native 10 m classes.
+To regenerate it, install rasterio and run `python landcover.py` using the
+checksum-verified N12E078 source in water.py.
+[ESA WorldCover v200](https://doi.org/10.5281/zenodo.7254221),
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium.
 
 ## Four-event historical build
 
@@ -235,7 +253,7 @@ For a geographic and temporal check, run python ml.py --holdout-area Velachery -
 
 The evaluation requires two earlier events after excluding OSM ways represented in the latest labelled event. Both training and test sets must include both outcomes. These are minimum structural checks. Review event diversity, sample size and reporting bias separately. Use a fresh unseen event if tuning based on these results.
 
-The target is the street outcome one hour after the rainfall endpoint within the same event. Eight inputs cover prior precipitation and static geography. The pipeline masks unreliable channel fields and learns median replacements from training rows only. Entirely missing columns receive zero in both splits. Later map snapshots and retrospective ERA5 data limit interpretation. No report counts, screening bands, storm identifiers or scenario values enter the predictors.
+The target is the street outcome one hour after the rainfall endpoint within the same event. Ten inputs cover prior precipitation and static geography. The pipeline masks unreliable channel fields and learns median replacements from training rows only. Entirely missing columns receive zero in both splits. Later map snapshots and retrospective ERA5 data limit interpretation. No report counts, screening bands, storm identifiers or scenario values enter the predictors.
 
 The local data/evaluation.json report compares Random Forest and XGBoost with a constant training-prevalence baseline. It includes average precision, trapezoidal PR-AUC, ROC-AUC, Brier score, F1, precision and recall at 0.5, and five equal-width calibration bins with empty bins omitted. SHAP contributions explain individual model outputs in probability units for Random Forest and log odds for XGBoost. Contributions are associations, not causes. The test fixture is synthetic, stays in memory and supplies no evidence of Chennai accuracy.
 

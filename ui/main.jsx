@@ -145,7 +145,10 @@ function Atlas({data,v,set,onRoad,focus}){
   <div className="map" ref={ref} aria-label="Street and channel map"/>
   <div className="legend">{mode==='screen'?Object.entries(bands).map(([key,[name,color]])=><span key={key} style={{'--swatch':color}}>{name} ({counts[key]})</span>):<><span>Road</span>{low&&<span className="amber">Relative low</span>}</>}<span className="teal">Channel</span><span className="white">Junction / end</span></div>
   <div className="info" aria-live="polite">{selected?<><b>{selected.name||selected.kind}</b> · {selected.terrain?
-  (mode==='screen'?explain(selected,depth)+' · ':'')+'Surface '+(selected.terrain.surface_m??'—')+' m · Grade '+(selected.terrain.grade_pct==null?'unavailable':selected.terrain.grade_pct+'%'):
+  (mode==='screen'?explain(selected,depth)+' · ':'')+'Surface '+(selected.terrain.surface_m??'—')+' m · Grade '+(selected.terrain.grade_pct==null?'unavailable':selected.terrain.grade_pct+'%')+
+  ' · ESA WorldCover 2021 (100 m) · '+(selected.land_cover??'Unknown cover')+
+  ' · Built-up proxy '+(selected.built_up_pct==null?'unavailable':selected.built_up_pct+'%')+
+  ' · Permanent water '+(selected.water_distance_m==null?'distance unknown':selected.water_distance_m+' m away'):
   selected.degree?selected.degree+' connections':'Mapped channel · Capacity unknown'}</>:'Select a road, channel or junction to inspect it.'}</div>
   <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Roads {data.snapshot.slice(0,10)}{data.network.summary.channel_context&&<> · Channels via Geofabrik {data.network.summary.channel_context.snapshot.slice(0,10)}</>} · Modified Copernicus DEM GLO-30</small>
  </section>

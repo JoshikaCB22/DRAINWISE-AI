@@ -30,7 +30,7 @@ def aggregate(values, x, y, bounds, shape):
                      [3,2,1],default=0)
 
 
-def main():
+def verified_tile():
     tile = Path("data/worldcover-2021.tif")
     tile.parent.mkdir(exist_ok=True)
     if not tile.exists():
@@ -42,6 +42,11 @@ def main():
         tmp.replace(tile)
     if hashlib.sha256(tile.read_bytes()).hexdigest()!=SHA:
         raise ValueError("Unexpected WorldCover tile")
+    return tile
+
+
+def main():
+    tile = verified_tile()
     radar = json.loads(Path("ui/radar-grid.json").read_text())
     codes = np.array([list(row) for row in radar["rows"]],dtype=int)
     with rasterio.open(tile) as src:

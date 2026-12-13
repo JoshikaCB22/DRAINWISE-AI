@@ -9,6 +9,7 @@ from datetime import date, datetime, timedelta
 from itertools import pairwise
 from pathlib import Path
 
+from landcover import sample
 from pilot import WINDOWS
 from extract_channels import channel_layer, expanded
 
@@ -58,7 +59,7 @@ CREATE TABLE streets(
  id TEXT PRIMARY KEY, area TEXT, snapshot TEXT NOT NULL, osm_way INTEGER, name TEXT,
  lon REAL, lat REAL, length_m REAL, surface_m REAL, relative_m REAL, grade_pct REAL,
  terrain_status TEXT, channel_distance_m REAL, density_km_km2 REAL,
- channels_missing INTEGER, edge_window INTEGER, UNIQUE(id,snapshot,area));
+ channels_missing INTEGER, edge_window INTEGER, land_cover TEXT, built_up_pct REAL, water_distance_m REAL, UNIQUE(id,snapshot,area));
 CREATE TABLE rainfall(
  area TEXT, end_utc TEXT, end_ist TEXT, model TEXT, grid_lat REAL, grid_lon REAL,
  precip_1h_mm REAL, precip_3h_mm REAL, precip_6h_mm REAL, PRIMARY KEY(area,end_utc));
@@ -126,7 +127,7 @@ def streets(folder, area):
         t = p["terrain"]
         yield (key, area, p["snapshot"], p["osm_way"], p["name"], lon, lat,
                t["length_m"], t["surface_m"], t["relative_m"], t["grade_pct"],
-               t["status"], dist, density, dist is None, at_edge)
+               t["status"], dist, density, dist is None, at_edge, *sample(lon, lat))
 
 
 def rain_rows(stream):
@@ -176,7 +177,7 @@ def build(db, folder, rain, events=None):
     db.execute("PRAGMA foreign_keys=ON")
     db.executescript(SCHEMA)
     for area in WINDOWS:
-        db.executemany("INSERT INTO streets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        db.executemany("INSERT INTO streets VALUES (" + ",".join(["?"]*19) + ")",
                        streets(folder, area))
         buffered = channel_layer(folder,area)
         if buffered:

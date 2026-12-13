@@ -11,7 +11,7 @@ from ml import FIELDS, examples, split, evaluate
 def synthetic():
     return [dict(id=f"fixture-{year}-{i}", time=f"{year}-01-01T01:00:00+00:00",
                  area="Velachery" if i<12 else "Madipakkam", way=year*100+i, event=str(year), y=i%2,
-                 x=[i%2, i, i+1, 5, -1, None, 20, 1])
+                 x=[i%2, i, i+1, 5, -1, None, 20, 1, 75, 85])
             for year in (2001, 2002, 2003) for i in range(24)]
 
 
@@ -34,6 +34,13 @@ class Evidence(unittest.TestCase):
 
     def test_previous_hour_only(self):
         self.assertEqual(self.read(self.row)[0]["x"][:3], [1, 2, 3])
+
+    def test_cover_year(self):
+        self.db.execute("UPDATE streets SET built_up_pct=75, water_distance_m=42, edge_window=1")
+        self.assertEqual(self.read(self.row)[0]["x"][-2:], [None,None])
+        self.db.executescript("""UPDATE periods SET start_day=replace(start_day,'2001','2023'), end_day=replace(end_day,'2001','2023');
+        UPDATE rainfall SET end_utc=replace(end_utc,'2001','2023'), end_ist=replace(end_ist,'2001','2023');""")
+        self.assertEqual(self.read(self.row.replace("2001","2023"))[0]["x"][-4:], [None,None,75,42])
 
     def test_invalid_evidence(self):
         for row in [self.row*2, self.row.replace("dry","unknown"), self.row.replace(",B,",",a,"),
@@ -77,4 +84,4 @@ class Evidence(unittest.TestCase):
         self.assertIn("SYNTHETIC",result["mode"])
         for model in ("random_forest","xgboost"):
             self.assertEqual(len(result[model]["observations"]),24)
-            self.assertEqual(len(result[model]["observations"][0]["contributions"]),8)
+            self.assertEqual(len(result[model]["observations"][0]["contributions"]),10)

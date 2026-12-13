@@ -3,6 +3,7 @@ import json
 import csv
 from pathlib import Path
 from itertools import pairwise
+from landcover import sample
 from features import project, midpoint, context
 
 from fastapi import FastAPI, HTTPException, Depends
@@ -110,7 +111,9 @@ def layers(area: str):
              for edge in pairwise(map(project, f["geometry"]["coordinates"]))]
     for road in roads:
         point = midpoint(list(map(project, road["geometry"]["coordinates"])))
-        _, _, distance, _, at_edge = context(area, point, edges, coverage)
+        lon, lat, distance, _, at_edge = context(area, point, edges, coverage)
+        cover, share, water = sample(lon, lat)
+        road["properties"].update(land_cover=cover, built_up_pct=share, water_distance_m=water)
         road["properties"].update(channel_distance_m=distance, edge_window=at_edge)
     return dict(roads=roads, network=network, snapshot=roads_date.pop(), bounds=WINDOWS[area])
 

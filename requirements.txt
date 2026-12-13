@@ -4,3 +4,4 @@ httpx>=0.27,<0.29
 Pillow>=11,<14
 networkx==3.4.2
 ortools==9.14.6206
+numpy>=1.26,<3

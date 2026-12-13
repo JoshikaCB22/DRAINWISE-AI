@@ -11,3 +11,4 @@
 !ui/**
 test_*.py
 auth_fixture.py
+!cover.bin

@@ -12,7 +12,8 @@ from urllib.parse import urlsplit
 from pilot import WINDOWS
 
 FEATURES = ["precip_1h_mm", "precip_3h_mm", "precip_6h_mm", "surface_m",
-            "relative_m", "grade_pct", "channel_distance_m", "density_km_km2"]
+            "relative_m", "grade_pct", "channel_distance_m", "density_km_km2",
+            "built_up_pct", "water_distance_m"]
 FIELDS = ["segment_id", "snapshot", "observed_utc", "outcome", "source_url",
           "reviewer", "independent_verifier", "geometry_checked"]
 
@@ -57,7 +58,11 @@ def examples(db, stream):
         if any(v is None or not math.isfinite(v) for v in values[:3]):
             raise ValueError(f"Incomplete prior rainfall at row {line}")
         if match["edge_window"] or match["channels_missing"]:
-            values[-2:] = [None, None]
+            for key in ("channel_distance_m", "density_km_km2"):
+                values[FEATURES.index(key)] = None
+        if stamp.year <= 2021:
+            for key in ("built_up_pct", "water_distance_m"):
+                values[FEATURES.index(key)] = None
         records.append(dict(id=key[0], area=match["area"], way=match["osm_way"], time=stamp.isoformat(),
                             event=match["storm"], x=values, y=int(row["outcome"] == "flooded")))
     return records
