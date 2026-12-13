@@ -118,3 +118,11 @@ aside nav svg{width:15px}
 .inspectionList button:hover{background:#21566c}
 .inspectionList strong{color:#65e3d4}
 .inspection select{width:100%;min-width:0}
+
+.orders fieldset{padding:0;border:0;min-width:0}
+.orders .evidence{overflow-wrap:anywhere;padding:16px;margin:12px 0;border:1px solid #426071;border-radius:10px}
+.orders form{display:flex;align-items:end;gap:14px;flex-wrap:wrap;margin-top:14px}
+.orders label{display:grid;gap:6px;flex:1;min-width:min(200px,100%)}
+.orders summary{cursor:pointer;margin-top:12px}
+.orders textarea{font:inherit;padding:8px;border-radius:6px;min-height:68px;resize:vertical}
+.orders a{color:#75e6d8}

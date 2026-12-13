@@ -3,6 +3,7 @@ import React from 'react'
 const paths={
  Overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
  Map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
+ Inspections:'M4 4h16v16H4z M8 12l3 3 6-7',
  Observations:'M8 5H5v16h14V5h-3 M8 3h8v4H8z M8 12h8 M8 16h5',
  Simulation:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
  Optimization:'M3 19l6-7 4 3 8-10 M14 5h7v7',

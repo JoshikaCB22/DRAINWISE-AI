@@ -8,6 +8,7 @@ from features import project, midpoint, context
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.responses import JSONResponse
 import accounts
+import inspections
 import event_store
 import sqlite3
 from fastapi.middleware.gzip import GZipMiddleware
@@ -24,6 +25,7 @@ DATA = ROOT / "data"
 app = FastAPI(title="Drainwise AI | Historical pilot")
 app.include_router(router)
 app.include_router(accounts.router)
+app.include_router(inspections.router)
 
 
 @app.middleware("http")

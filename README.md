@@ -252,6 +252,15 @@ Back up `data/event_archive.sqlite` privately. It stores the provider response, 
 
 New submissions retain a copy of the selected road feature in the observations database. This preserves the map used at submission. Historical alignment still needs independent checks. Approved records show their ML export eligibility in the review queue. Both the observation hour and the preceding hour must belong to the same event. Overlapping pilot records block the whole export until reconciled.
 
+## Road inspection assignments
+
+1. As an administrator, create an active municipal officer under Administration. Select a road in GIS map or use **Locate road** on a shortlist entry. Choose **Assign selected road**, the officer and an IST due date. A segment can have one open inspection.
+2. The officer opens **Inspections** to see their assignments across all pilot areas. **View segment start** opens the first archived road coordinate in OpenStreetMap. Use **Start inspection** before recording findings.
+3. To complete, enter findings and an HTTPS evidence link without embedded credentials. Use a private, access-controlled link for sensitive evidence. The app stores the link and checks its format only. Completion does not create or approve an ML observation.
+4. Administrators can reassign an open inspection or cancel it with a reason. Rescheduling resets the current start time and requires the assigned officer to start again. Closed entries remain read-only. Use **Refresh inspections** for other users' changes. Open items become overdue the day after their due date in India.
+
+The queue is stored in `data/accounts.sqlite` with the road geometry and snapshot at assignment. Keep backups private. This workflow uses the dashboard only and sends no external notifications.
+
 ## Local access controls
 
 Use the administrator panel to create separate accounts for each participant. Keep the host and data directory private. Login sessions last up to eight hours. Disabling a user revokes their sessions. Sign out on shared machines.

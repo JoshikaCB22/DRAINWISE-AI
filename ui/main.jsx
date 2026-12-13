@@ -1,3 +1,4 @@
+import Orders from './Orders'
 import Inspection from './Inspection'
 import water from './water-grid.json'
 import grid from './radar-grid.json'
@@ -189,6 +190,7 @@ function Dashboard({area,user,page,go}){
   <MapPanel focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>
   <div className="rail">
    <section className="distribution"><h2>Segment coverage</h2>
+    {user.role==='admin'&&road&&<button onClick={()=>go('Inspections')}>Assign selected road</button>}
     <div className="coverageBar">{Object.entries(bands).map(([k,[name,color]])=><i key={k} style={{width:100*counts[k]/counts.total+'%',background:color}}/>)}</div>
     {Object.entries(bands).map(([k,[name,color]])=><div className="line keyrow" key={k}><span><i style={{background:color}}/>{name}</span><b>{fmt(counts[k])}</b></div>)}
     <button className="jump" onClick={()=>go(road||field||!overview?'Observations':'Map')}>{road?(user.role==='officer'?'Review observations':'Record selected road'):field||!overview?'Open observations':'Explore GIS map'} →</button>
@@ -200,6 +202,7 @@ function Dashboard({area,user,page,go}){
    {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
   </div>
  </main>
+ {!field&&page==='Inspections'&&<Orders user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
  {overview&&<Weather area={area}/>}
  <div hidden={page!=='Observations'}><Field user={user} map={map} road={road} setRoad={setRoad}/></div>
  {!field&&<>
@@ -219,7 +222,7 @@ function App({user,logout}){
  const [page,navigate]=useState('Overview')
  const go=p=>{navigate(p);window.scrollTo(0,0)}
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
- const titles={Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
+ const titles={Inspections:'Road inspections',Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
  return <div className="workspace">
   <Sidebar user={user} role={roles[user.role]} page={page} go={go} logout={logout}/>
   <article>
