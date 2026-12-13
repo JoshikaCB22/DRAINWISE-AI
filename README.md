@@ -107,6 +107,8 @@ Derived geometry © OpenStreetMap contributors, ODbL.
 
 ## Street-hour feature dataset
 
+See the [Chennai evidence review](EVIDENCE.md) for source links, candidate counts and unresolved locations.
+
 After generating all three pilot extracts, run these in order with the dependencies above.
 
     python terrain.py

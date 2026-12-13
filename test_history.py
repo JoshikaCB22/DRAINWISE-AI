@@ -28,3 +28,22 @@ class Reports(unittest.TestCase):
             self.assertEqual(a["status"], "needs_review")
             self.assertEqual([c["id"] for c in a["candidates"]], [0, 2])
             self.assertEqual(b["status"], "unmatched")
+
+    def test_public_leads_stay_separate_from_labels(self):
+        import csv
+        root = Path(__file__).parent
+        with (root/"events.csv").open() as stream:
+            windows = {r["storm"]:r for r in csv.DictReader(stream)}
+        with (root/"reports.csv").open() as stream:
+            reader = csv.DictReader(stream)
+            self.assertEqual(reader.fieldnames, ["storm","report_date","area","road","source"])
+            rows = list(reader)
+        with TemporaryDirectory() as folder:
+            for area in {r["area"] for r in rows}:
+                Path(folder,area+".geojson").write_text('{"features":[]}')
+            results = review(rows,Path(folder))
+        for lead in results:
+            window = windows[lead["storm"]]
+            self.assertTrue(window["start"] <= lead["report_date"] <= window["end"])
+            self.assertNotIn("outcome",lead)
+            self.assertNotIn("observed_utc",lead)
