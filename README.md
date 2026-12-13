@@ -147,6 +147,8 @@ The last command replaces the single-window SQLite export. It requires distinct,
 
 ## Satellite evidence audit
 
+See the [October 2024 radar change map and uncertainty review](RADAR.md) for the two-date pixel comparison.
+
 For the [Sentinel-1 timing and footprint audit](HISTORY.md#sentinel-1-follow-up-13-december-2026), install the optional dependency with `python -m pip install shapely==2.1.2` and run `python radar.py`. Compare `data/radar.csv` with the [saved inventory](radar-inventory.csv). This separate metadata check leaves the training database unchanged.
 
 After building features.sqlite install GDAL command-line tools with gdallocationinfo on PATH. Run:
