@@ -1,3 +1,5 @@
+import grid from './radar-grid.json'
+import {cellAt,radarImage} from './radar.mjs'
 import Access,{roles,Management} from './Access'
 import {Sidebar} from './Shell'
 import Planner from './Planner'
@@ -34,6 +36,10 @@ function Atlas({data,v,set,onRoad}){
  const depth=v.intensity*v.duration/60
  const [mode,change]=useState('screen')
  const lines=useRef(null)
+ const radar=useRef(null)
+ const [showRadar,displayRadar]=useState(false)
+ const [opacity,fade]=useState(75)
+ const [sample,inspect]=useState(null)
  const counts={review:0,low:0,unknown:0,other:0}
  for(const f of data.roads)counts[screen(f.properties,depth)]++
  const ref=useRef(null)
@@ -41,6 +47,7 @@ function Atlas({data,v,set,onRoad}){
  const [selected,pick]=useState(null)
  useEffect(()=>{
   const map=L.map(ref.current,{preferCanvas:true,zoomSnap:0.25,attributionControl:false,minZoom:11})
+  radar.current={map}
   const [s,w,n,e]=data.bounds
   map.fitBounds([[s,w],[n,e]],{padding:[10,10]})
   const obs=new ResizeObserver(()=>map.invalidateSize())
@@ -57,6 +64,24 @@ function Atlas({data,v,set,onRoad}){
   return ()=>{obs.disconnect();map.remove()}
  },[data])
  useEffect(()=>{
+  const {map}=radar.current
+  if(!showRadar)return
+  const [west,south,east,north]=grid.bounds
+  const overlay=L.imageOverlay(radarImage(grid),[[south,west],[north,east]],{
+   pane:'tilePane',interactive:false,className:'radarPixels',alt:'October 2024 radar change'
+  }).addTo(map)
+  radar.current.overlay=overlay
+  function probe({latlng}){
+   const code=cellAt(grid,latlng.lat,latlng.lng)
+   inspect(code===null?'Outside radar coverage':grid.labels[code])
+  }
+  map.on('click',probe)
+  return ()=>{map.off('click',probe);overlay.remove()}
+ },[data,showRadar])
+ useEffect(()=>{
+  if(showRadar)radar.current.overlay.setOpacity(opacity/100)
+ },[data,showRadar,opacity])
+ useEffect(()=>{
   lines.current.setStyle(f=>{
    const p=f.properties
    const band=mode==='screen'?screen(p,depth):low&&p.terrain.low_candidate?'low':'other'
@@ -71,6 +96,18 @@ function Atlas({data,v,set,onRoad}){
    <input type="range" min="0" max="300" aria-label="Map rainfall intensity" value={v.intensity} onChange={e=>set({...v,intensity:+e.target.value})}/></label>
    <small>Review first = at least 50 mm of rain, a surface at least 2 m below nearby samples and no mapped channel within 250 m. Illustrative filters only. Colours do not predict flooding.</small>
   </div>}
+  <div className="radarControls">
+   <div className="line">
+    <label><input type="checkbox" checked={showRadar} onChange={e=>{inspect(null);displayRadar(e.target.checked)}}/> Radar change · 7–19 Oct 2024</label>
+    {showRadar&&<label>Opacity {opacity}% <input type="range" aria-label="Radar opacity" min="0" max="100" value={opacity} onChange={e=>fade(+e.target.value)}/></label>}
+   </div>
+   {showRadar&&<>
+    <div className="legend">{grid.labels.map((name,i)=><span key={name} style={{'--swatch':grid.colors[i]}}>{name}</span>)}</div>
+    <small>Both radar channels must change by at least 3 dB in the same direction. Neither pass captured the storm. Changes cannot confirm flooding.</small>
+    <div aria-live="polite">{sample?'Radar block · '+sample:'Select a point on the map to inspect a roughly 50 m block.'}</div>
+    <small>Modified Copernicus Sentinel-1 data (2024) via Microsoft Planetary Computer</small>
+   </>}
+  </div>
   <div className="map" ref={ref} aria-label="Street and channel map"/>
   <div className="legend">{mode==='screen'?Object.entries(bands).map(([key,[name,color]])=><span key={key} style={{'--swatch':color}}>{name} ({counts[key]})</span>):<><span>Road</span>{low&&<span className="amber">Relative low</span>}</>}<span className="teal">Channel</span><span className="white">Junction / end</span></div>
   <div className="info" aria-live="polite">{selected?<><b>{selected.name||selected.kind}</b> · {selected.terrain?

@@ -102,3 +102,12 @@ aside nav svg{width:15px}
 .csvImport a{color:inherit;text-decoration:underline}
 .csvRows{max-height:240px;overflow:auto;overflow-wrap:anywhere}
 .csvImport button{margin:8px 8px 0 0}
+
+.radarControls{margin-top:12px;font-size:13px}
+.radarControls label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.radarControls input[type=checkbox]{width:auto}
+.radarControls input[type=range]{width:105px}
+.radarControls .legend{margin:10px 0;gap:8px 15px}
+.radarControls .legend span:before{height:11px;border:1px solid #607988}
+.radarControls small{display:block;margin:6px 0}
+.radarPixels{image-rendering:pixelated;pointer-events:none}

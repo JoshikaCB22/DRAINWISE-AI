@@ -30,3 +30,9 @@ Run from the project root with Python 3.12.
 The script uses the full-coverage RTC entries in [the inventory](radar-inventory.csv) on descending relative orbit 92. It caches four cropped rasters from the Microsoft Planetary Computer data API in `data/radar-oct` and prints their SHA-256 hashes. Remove cached files to fetch fresh copies. The output includes `change.png` and a WGS84 GeoTIFF named `changes.tif` with VV change, VH change and category bands. Category values 1–4 mean below threshold, mixed, decrease and increase respectively. Missing blocks are NaN.
 
 Contains modified Copernicus Sentinel data (2024), [7 October](https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc/items/S1A_IW_GRDH_1SDV_20241007T003159_20241007T003224_055989_06D8D1_rtc) and [19 October](https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-1-rtc/items/S1A_IW_GRDH_1SDV_20241019T003159_20241019T003224_056164_06DFBD_rtc), via Microsoft Planetary Computer.
+
+## Inspect the layer in the dashboard
+
+Open GIS map, choose a pilot area and enable **Radar change · 7–19 Oct 2024**. Adjust opacity to see roads underneath. Select a point to read its block category. The current road layer remains selectable. The overlay is off by default and resets when the pilot area changes. It always compares the two October acquisitions, independently of the selected rainfall event or scenario.
+
+The dashboard bundles the reviewed grid in `ui/radar-grid.json`. No satellite credentials or Python raster packages are needed to view it. To check a regenerated grid, run `python radar_change.py` and compare `data/radar-oct/radar-grid.json` against the bundled copy. Review any differences before replacing the bundled file and running `npm run build`.

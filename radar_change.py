@@ -1,5 +1,6 @@
 """October 2024 Sentinel-1 change screen. Independent of street labels."""
 import csv
+import json
 import hashlib
 from pathlib import Path
 from urllib.request import urlopen
@@ -106,6 +107,9 @@ def main():
         print(threshold,np.bincount(compare(stack,threshold)[0].ravel(),minlength=5))
     print("Median dB change",np.nanmedian(delta,axis=(1,2)))
     render(codes,folder/"change.png")
+    grid = dict(bounds=EXTENT, dates=DATES, colors=COLORS, labels=LABELS,
+                rows=["".join(map(str,row)) for row in codes])
+    (folder/"radar-grid.json").write_text(json.dumps(grid,indent=2)+"\n")
     with rasterio.open(folder/"changes.tif","w",driver="GTiff",height=148,width=110,
                        count=3,crs="EPSG:4326",dtype="float32",nodata=np.nan,
                        transform=rasterio.transform.from_bounds(*EXTENT,110,148)) as dst:
