@@ -123,3 +123,6 @@ section p{margin-bottom:10px}
 .accounts summary{cursor:pointer;color:#096d64;font-weight:600}
 .member{border-bottom:1px solid #e1eaef;padding:6px 0}
 .accounts [role=alert]{color:#983628}
+.historyPanel{border:1px solid #b5cbd2;border-radius:12px;padding:16px;margin:16px 0;overflow-wrap:anywhere}
+.historyPanel summary{cursor:pointer;color:#096d64;font-weight:600}
+.historyPanel button{margin:8px 8px 0 0;max-width:100%;white-space:normal}

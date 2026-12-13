@@ -55,6 +55,23 @@ class EvidenceRegister(unittest.TestCase):
         return self.client.post(BASE+"/1/review",json=dict(stage=stage,
             action=action, geometry_checked=True)).status_code
 
+    def test_historical_leads_are_area_scoped_and_read_only(self):
+        self.db.executescript("""
+          INSERT INTO reports VALUES
+            (1,'Velachery','fixture','2021-01-05','Road','https://example.org','needs_review'),
+            (2,'Velachery','fixture','2021-01-04','','https://example.org','area_only'),
+            (3,'Madipakkam','fixture','2021-01-04','','https://example.org','area_only');
+          INSERT INTO review VALUES (1,'Velachery/1/0','v1','Velachery');
+        """)
+        url = BASE + "/historical?area="
+        first, second = self.client.get(url+"Velachery").json()
+        self.assertEqual(first["candidates"], [{"id":"Velachery/1/0", "snapshot":"v1"}])
+        self.assertEqual(second["candidates"], [])
+        self.assertNotIn("outcome", first)
+        self.assertNotIn("observed_utc", first)
+        self.assertEqual(self.client.get(url+"other").status_code, 400)
+        self.assertEqual(self.client.get(BASE).json(), [])
+
     def test_export(self):
         self.assertEqual(self.submit(),201)
         self.assertEqual(self.submit(outcome="flooded"),409)

@@ -351,3 +351,31 @@ def export(user=Depends(accounts.staff)):
     return Response(label_csv(accepted), media_type="text/csv", headers={
         "Content-Disposition": "attachment; filename=verified.csv",
         "X-Excluded": str(len(approved)-len(accepted)), "Cache-Control":"no-store"})
+
+
+@router.get("/historical")
+def historical(area: str, user=Depends(accounts.current)):
+    """Public leads only. No observation, outcome or reviewer data."""
+    if area not in WINDOWS:
+        raise HTTPException(400, "Unknown pilot area")
+    try:
+        with closing(sqlite3.connect((DATA/"features.sqlite").as_uri()+"?mode=ro", uri=True)) as db:
+            db.row_factory = sqlite3.Row
+            rows = db.execute("""
+                SELECT r.report_id, r.storm, r.report_date, r.road, r.source,
+                       c.id, c.snapshot
+                FROM reports r LEFT JOIN review c
+                  ON c.report_id=r.report_id AND c.area=r.area
+                WHERE r.area=?
+                ORDER BY r.report_date DESC, r.report_id, c.id
+            """, (area,))
+            leads = {}
+            for row in rows:
+                lead = leads.setdefault(row["report_id"], dict(
+                    event=row["storm"], published=row["report_date"],
+                    road=row["road"], source=row["source"], candidates=[]))
+                if row["id"]:
+                    lead["candidates"].append(dict(id=row["id"], snapshot=row["snapshot"]))
+            return list(leads.values())
+    except sqlite3.Error as exc:
+        raise HTTPException(503, "Rebuild the historical feature database") from exc

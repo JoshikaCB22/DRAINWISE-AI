@@ -51,3 +51,9 @@ Catalog metadata for Copernicus Sentinel-1 via [Earth Search](https://earth-sear
 Four additional references cover Velachery evacuations, a Madipakkam residential video and a shared photo report for Madipakkam and Pallikaranai. The last two locations share one source. All four remain area-level evidence. The current pilot extracts yield 12 area-only references, seven unmatched names and seven references with candidate roads across all four events.
 
 A [later account](https://nammamadipakkam.com/news/2023-12-11-a-city-rising-again-field-notes-from-the-chennai/) describes flooding on Velachery–Madipakkam Road on December 6. Its December 11 publication falls outside the event window, so it stays here for follow-up. The exact segment and observation hour remain unresolved.
+
+## Inspect reports on the dashboard
+
+In Observations, expand Historical flood reports for the selected area. Filter by event and open the linked source. For a named road, expand the possible segments and choose View on map. The highlighted line is a current map candidate. A changed snapshot disables the link. Area-only reports and unmatched names have no segment shortcuts.
+
+Return to Observations to see the selected road. Submitters must independently establish the time, actual condition and supporting evidence. Inspecting a report saves nothing. Leave unclear cases unresolved. Staff review each submission under the existing two-reviewer process before export.

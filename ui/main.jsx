@@ -99,15 +99,17 @@ function Atlas({data,v,set,onRoad,focus}){
   if(!focus)return
   const {map}=radar.current
   const {road,point}=focus
-  displayRadar(true)
+  displayRadar(Boolean(point))
   inspect(null)
   pick(road.properties)
 
-  map.setView(point,17,{animate:false})
+  map.invalidateSize()
+  if(point)map.setView(point,17,{animate:false})
   const trace=L.geoJSON(road,{interactive:false,style:{color:'#fff64a',weight:6}}).addTo(map)
-  const dot=L.circleMarker(point,{radius:8,weight:3,color:'#142339',fillColor:'#fff64a',fillOpacity:1,interactive:false}).addTo(map)
+  if(!point)map.fitBounds(trace.getBounds(),{padding:[40,40],maxZoom:18,animate:false})
+  const dot=point&&L.circleMarker(point,{radius:8,weight:3,color:'#142339',fillColor:'#fff64a',fillOpacity:1,interactive:false}).addTo(map)
   ref.current.scrollIntoView({block:'center'})
-  return ()=>{trace.remove();dot.remove()}
+  return ()=>{trace.remove();dot?.remove()}
  },[focus])
  useEffect(()=>{
   lines.current.setStyle(f=>{
@@ -209,7 +211,7 @@ function Dashboard({area,user,page,go,target}){
  </main>
  {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
  {overview&&<Weather area={area}/>}
- <div hidden={page!=='Observations'}><Field user={user} map={map} road={road} setRoad={setRoad}/></div>
+ <div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>
  {!field&&<>
  <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/>
  <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button></div>

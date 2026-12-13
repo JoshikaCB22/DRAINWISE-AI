@@ -1,3 +1,4 @@
+import Historical from './Historical'
 import EvidenceMatrix from './EvidenceMatrix'
 import React,{useState,useEffect} from 'react'
 
@@ -82,7 +83,7 @@ function Readiness({data,select}){
  </section>
 }
 
-export default function Field({map,road,setRoad,user}){
+export default function Field({map,road,setRoad,user,area,inspect}){
  const [rows,update]=useState([]),[note,say]=useState(''),[busy,lock]=useState(false)
  const [group,selectGroup]=useState(null)
  const queue=React.useRef(null)
@@ -132,6 +133,7 @@ export default function Field({map,road,setRoad,user}){
  const visible=rows.filter(r=>!selected||(r.area===selected.area&&r.event===selected.event)).filter(r=>filter==='all'||(filter==='open'?['pending','reviewed'].includes(r.status):filter===r.status))
  return <section className="field">
   <h2>Field observations</h2>
+  <Historical area={area} roads={map.roads} inspect={inspect}/>
   {user.role!=='officer'&&<>
   <p>Select a road on the map or below. Use the actual time in India. Only submit evidence you may share. Avoid identifiable faces and personal information.</p>
   <label>Road segment<select aria-label="Road segment" value={road||''} onChange={e=>setRoad(e.target.value)}>
