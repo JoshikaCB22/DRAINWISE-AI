@@ -45,7 +45,10 @@ def examples(db, stream):
             WHERE h.id=? AND h.snapshot=? AND h.end_utc=?""",
             (stamp.isoformat(), row["segment_id"], row["snapshot"], earlier)).fetchone()
         if not match:
-            raise ValueError(f"Missing segment, snapshot or same-event hour at row {line}")
+            if not db.execute("SELECT 1 FROM streets WHERE id=? AND snapshot=?",
+                              (row["segment_id"],row["snapshot"])).fetchone():
+                raise ValueError(f"Missing segment or changed snapshot at row {line}")
+            raise ValueError(f"Missing observation or prior rainfall hour in the same event at row {line}")
         segment = (match["osm_way"], match["lon"], match["lat"], stamp)
         if segment in segments:
             raise ValueError(f"Repeated segment across pilot windows at row {line}")

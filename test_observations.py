@@ -145,3 +145,40 @@ class EvidenceRegister(unittest.TestCase):
         for role in ("officer","investigator"):
             as_user(self,"staff",role)
             self.assertEqual(send(row).status_code,403)
+
+    def test_matrix_empty_ist_and_exclusions(self):
+        def matrix():
+            return self.client.get(BASE+"/review-queue").json()["readiness"]["matrix"]
+        self.assertEqual(len(matrix()),3)
+        self.assertTrue(all(c["total"]==0 for c in matrix()))
+        self.assertEqual(self.submit(observed_utc="2021-01-04T19:00Z"),201)
+        self.assertEqual(matrix()[0]["pending"],1)
+        self.decide("amy","pending")
+        self.assertEqual(matrix()[0]["reviewed"],1)
+        self.decide("sam","reviewed")
+        first=matrix()[0]
+        self.assertEqual(first["event"],"fixture")
+        self.assertEqual(first["approved"],1)
+        self.assertIn("Missing observation or prior rainfall hour in the same event",first["exclusions"])
+        self.submit(observed_utc="2021-01-06T01:00Z")
+        self.assertIsNone(matrix()[-1]["event"])
+        self.assertEqual(matrix()[-1]["pending"],1)
+
+    def test_matrix_reconciles_with_split(self):
+        from observations import readiness
+        from test_ml import synthetic
+        samples=synthetic()
+        samples[0]["way"]=samples[-1]["way"]
+        periods=[dict(storm=str(y),start_day=f"{y}-01-01",end_day=f"{y}-01-01")
+                 for y in range(2001,2004)]
+        rows=[dict(status="approved",eligible=True,sample=s,observed_utc=s["time"],
+                   segment_id=s["area"]+"/1/0") for s in samples]
+        report=readiness(rows,periods)
+        cells=report["matrix"]
+        self.assertEqual(len(cells),9)
+        for key in ("train","test"):
+            self.assertEqual(sum(c[key] for c in cells),report[key]["dry"]+report[key]["flooded"])
+        self.assertEqual(sum(c["withheld"] for c in cells),1)
+        self.assertEqual(sum(c["dry"]+c["flooded"] for c in cells),report["eligible"])
+        self.assertEqual(cells[0]["ways"],12)
+        self.assertEqual(cells[0]["withheld"],1)

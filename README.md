@@ -241,6 +241,16 @@ Export ML labels downloads verified.csv for approved records passing the individ
 
 Administrators and municipal officers can open **Observations → ML training readiness** and select **Refresh** after data changes. The report uses the default all-area split from `ml.py`. It reserves the latest event with eligible observations for testing and removes earlier observations on the same OSM ways from training. Training needs two earlier events after removal. Both sets need explicit dry and flooded observations. Expand the exclusions to see why approved records were skipped. A passing check only means the dataset meets the minimum split requirements. It does not train a model or establish accuracy.
 
+### Evidence by event and area
+
+Under **Observations → ML training readiness**, administrators and officers can inspect all event and pilot area combinations, including those with zero observations. Refresh after importing an event. Event membership uses the observation date in IST. Observations outside the loaded windows appear separately. Hiding a rainfall layer does not remove its records from these checks.
+
+Select a populated row to view its submissions, review stages and exclusion reasons. **Clear area and event** removes this filter. Export always checks all records across all areas and events.
+
+- Approved includes both eligible and excluded records. Dry and flooded counts use only eligible observations. Ways counts distinct OSM ways among eligible observations within one row.
+- Dry plus flooded equals train plus test plus withheld. Withheld records share a way with the latest labelled event. A row can have eligible observations even when the overall training or export checks fail.
+- Zero observations is a collection gap. It provides no evidence that the location stayed dry.
+
 ## Import another historical event
 
 1. Build the baseline with `python features.py --events events.csv` and sign in as an administrator.

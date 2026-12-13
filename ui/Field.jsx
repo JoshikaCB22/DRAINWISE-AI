@@ -1,3 +1,4 @@
+import EvidenceMatrix from './EvidenceMatrix'
 import React,{useState,useEffect} from 'react'
 
 const base='/api/observations'
@@ -60,7 +61,7 @@ function CsvImport({street,onSaved,busy}){
  </details>
 }
 
-function Readiness({data}){
+function Readiness({data,select}){
  if(!data)return null
  const {ready,approved,eligible,pending,train,test,held_event,withheld,blockers,exclusions}=data
  return <section className="readiness" aria-label="ML training readiness">
@@ -76,12 +77,15 @@ function Readiness({data}){
    {held_event&&<> Testing uses <b>{held_event}</b>. We withheld {withheld} earlier observations on roads also used for testing.</>}</p>
   {approved>eligible&&<details><summary>Why records were excluded</summary>
    {Object.entries(exclusions).map(([reason,n])=><p key={reason}>{n} · {reason}</p>)}</details>}
+  <EvidenceMatrix cells={data.matrix} select={select}/>
   <small>All pilot areas · Checks only. No model runs automatically.</small>
  </section>
 }
 
 export default function Field({map,road,setRoad,user}){
  const [rows,update]=useState([]),[note,say]=useState(''),[busy,lock]=useState(false)
+ const [group,selectGroup]=useState(null)
+ const queue=React.useRef(null)
  const [filter,choose]=useState('open')
  const street=map.roads.find(f=>f.id===road)
  const [report,setReport]=useState(null)
@@ -106,7 +110,7 @@ export default function Field({map,road,setRoad,user}){
    await request('',{segment_id:road,snapshot:street.properties.snapshot,observed_utc:f.get('time')+':00+05:30',
     outcome:f.get('outcome'),depth_cm:f.get('depth')===''?null:Number(f.get('depth')),
     source_url:f.get('url')||null,photo:await encode(f.get('photo'))})
-   form.reset();choose('open')
+   form.reset();selectGroup(null);choose('open')
    return 'Saved for review.'
   })
  }
@@ -124,7 +128,8 @@ export default function Field({map,road,setRoad,user}){
   setTimeout(()=>URL.revokeObjectURL(link.href),1000)
   return res.headers.get('X-Excluded')+' approved records excluded by ML checks.'
  }
- const visible=rows.filter(r=>filter==='all'||(filter==='open'?['pending','reviewed'].includes(r.status):filter===r.status))
+ const selected=group&&report?.matrix?.find(c=>c.area===group.area&&c.event===group.event)
+ const visible=rows.filter(r=>!selected||(r.area===selected.area&&r.event===selected.event)).filter(r=>filter==='all'||(filter==='open'?['pending','reviewed'].includes(r.status):filter===r.status))
  return <section className="field">
   <h2>Field observations</h2>
   {user.role!=='officer'&&<>
@@ -132,7 +137,7 @@ export default function Field({map,road,setRoad,user}){
   <label>Road segment<select aria-label="Road segment" value={road||''} onChange={e=>setRoad(e.target.value)}>
    <option value="">Choose a segment</option>{map.roads.map(f=><option key={f.id} value={f.id}>{f.properties.name||'Unnamed'} · {f.id}</option>)}
   </select></label>
-  {user.role==='admin'&&<CsvImport street={street} busy={busy} onSaved={()=>{choose('open');return run(async()=>'Queue refreshed')}}/>}
+  {user.role==='admin'&&<CsvImport street={street} busy={busy} onSaved={()=>{selectGroup(null);choose('open');return run(async()=>'Queue refreshed')}}/>}
   {street&&<form key={road} onSubmit={save}>
    <label>Observation time (IST)<input name="time" type="datetime-local" required/></label>
    <label>Condition<select name="outcome" required defaultValue=""><option value="">Choose condition</option><option value="flooded">Flooded</option><option value="dry">Dry</option></select></label>
@@ -146,7 +151,14 @@ export default function Field({map,road,setRoad,user}){
   <div className="line"><h2>{user.role==='investigator'?'My submissions':'Review queue · all areas'}</h2>
    <div className="actions"><button disabled={busy} onClick={()=>run(async()=>'Queue refreshed')}>Refresh</button>
    {user.role!=='investigator'&&<button disabled={busy} onClick={()=>run(download)}>Export ML labels</button>}</div></div>
-  <Readiness data={report}/>
+  <Readiness data={report} select={c=>{selectGroup(c);choose('all');queue.current.scrollIntoView({block:'start'})}}/>
+  <div ref={queue}>
+   {selected&&<>
+    <div className="line"><b>{selected.event??'Outside events'} · {selected.area} · {selected.total} {selected.total===1?'record':'records'}</b>
+     <button onClick={()=>selectGroup(null)}>Clear area and event</button></div>
+    {Object.entries(selected.exclusions).map(([why,n])=><p key={why}>{n} excluded · {why}</p>)}
+   </>}
+  </div>
   <select aria-label="Review status" value={filter} onChange={e=>choose(e.target.value)}>
    <option value="open">Pending either review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All records</option>
   </select>

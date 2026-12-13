@@ -165,3 +165,14 @@ aside nav svg{width:15px}
 .notice[data-read=false]{border-left:4px solid #48e0c3}
 .notice strong{color:#62e0cd;font-size:13px}
 .orders .fromAlert{outline:3px solid #57e6ce}
+
+.matrix{margin:20px 0;min-width:0}
+.matrixScroll{overflow:auto;max-height:420px;margin-bottom:10px}
+.matrixScroll table{min-width:920px;font-variant-numeric:tabular-nums}
+.matrixScroll thead th{position:sticky;top:0;background:#123449;color:white;z-index:2}
+.matrixScroll th:first-child{position:sticky;left:0;min-width:135px;max-width:165px}
+.matrixScroll tbody th{background:#14384a}.matrixScroll thead th:first-child{z-index:3}
+.field .matrixScroll button{background:transparent;color:#71e5d5;padding:6px;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.field .matrixScroll button:disabled{color:#c3d4df;opacity:1;cursor:default}
+.field .matrixScroll button:not(:disabled){text-decoration:underline}
+.matrixScroll td.hasCount{font-weight:700}

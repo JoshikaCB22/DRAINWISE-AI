@@ -17,6 +17,7 @@ from pydantic import ValidationError, BaseModel, Field, HttpUrl, ConfigDict
 
 from ml import FIELDS, examples, partition, split
 from pilot import WINDOWS
+from rainfall import IST
 
 DATA = Path(__file__).resolve().parent/"data"
 router = APIRouter(prefix="/api/observations")
@@ -198,14 +199,17 @@ def import_csv(batch: Batch, user=Depends(accounts.admin)):
 
 @router.get("")
 def records(user=Depends(accounts.current)):
+    return load_records(user)[0]
+
+
+def load_records(user):
     with database() as db:
         rows = [dict(r) for r in db.execute("""SELECT id,submitted_by,segment_id,snapshot,observed_utc,
             source_url,outcome,depth_cm,status,reviewer,independent_verifier,
             photo IS NOT NULL AS has_photo FROM observations WHERE ? OR submitted_by=? ORDER BY id DESC""",
             (user["role"]!="investigator",user["name"]))]
 
-    annotate(rows)
-    return rows
+    return rows, annotate(rows)
 
 
 @router.get("/{key}/photo")
@@ -245,13 +249,12 @@ def label_csv(rows):
 
 def annotate(rows):
     approved = [r for r in rows if r["status"] == "approved"]
-    if not approved:
-        return
     seen = {}
     try:
         with closing(sqlite3.connect((DATA/"features.sqlite").as_uri()+"?mode=ro", uri=True)) as db:
             db.row_factory = sqlite3.Row
             db.execute("BEGIN")
+            periods = [dict(r) for r in db.execute("SELECT * FROM periods ORDER BY start_day DESC")]
             for row in approved:
                 row.update(eligible=False, eligibility="Missing submitter or HTTPS evidence link")
                 if not row["submitted_by"] or not row["source_url"]:
@@ -271,12 +274,42 @@ def annotate(rows):
                 else:
                     seen[key] = row
                     row.update(eligible=True, eligibility="Evidence, road snapshot and rainfall hours match")
+            return periods
     except sqlite3.Error:
         for row in approved:
             row.update(eligible=False, eligibility="Multi-event feature database unavailable")
 
 
-def readiness(rows):
+def coverage_matrix(rows, periods, train, test):
+    # Preserve empty combinations and use the same sample objects as partition().
+    groups = {(p["storm"],area): [] for p in periods for area in WINDOWS}
+    training = {id(s) for s in train}
+    testing = {id(s) for s in test}
+    for row in rows:
+        area = row["segment_id"].split("/")[0]
+        day = datetime.fromisoformat(row["observed_utc"]).astimezone(IST).date().isoformat()
+        event = next((p["storm"] for p in periods if p["start_day"]<=day<=p["end_day"]),None)
+        row["event"] = event
+        row["area"] = area
+        groups.setdefault((event,area),[]).append(row)
+    cells = []
+    for (event,area), group in groups.items():
+        status = Counter(r["status"] for r in group)
+        valid = [r["sample"] for r in group if r.get("eligible")]
+        reasons = Counter(r["eligibility"] for r in group
+                          if r["status"]=="approved" and not r["eligible"])
+        dry = sum(s["y"]==0 for s in valid)
+        n_train = sum(id(s) in training for s in valid)
+        n_test = sum(id(s) in testing for s in valid)
+        cells.append(dict(event=event,area=area,total=len(group),pending=status["pending"],
+                          reviewed=status["reviewed"],rejected=status["rejected"],
+                          approved=status["approved"],exclusions=reasons,
+                          dry=dry,flooded=len(valid)-dry,ways=len({s["way"] for s in valid}),
+                          train=n_train,test=n_test,withheld=len(valid)-n_train-n_test))
+    return cells
+
+
+def readiness(rows, periods=None):
     approved = [r for r in rows if r["status"] == "approved"]
     samples = [r["sample"] for r in approved if r["eligible"]]
     train, test = partition(samples)
@@ -293,6 +326,7 @@ def readiness(rows):
         return dict(events=len({r["event"] for r in group}), dry=len(group)-flooded, flooded=flooded)
 
     return dict(ready=not blockers, blockers=blockers, approved=len(approved),
+                matrix=coverage_matrix(rows,periods,train,test) if periods is not None else None,
                 pending=sum(r["status"] in ("pending","reviewed") for r in rows),
                 eligible=len(samples), train=counts(train), test=counts(test),
                 held_event=test[0]["event"] if test else None,
@@ -302,8 +336,8 @@ def readiness(rows):
 
 @router.get("/review-queue")
 def review_queue(user=Depends(accounts.staff)):
-    rows = records(user)
-    return {"rows": rows, "readiness": readiness(rows)}
+    rows, periods = load_records(user)
+    return {"rows": rows, "readiness": readiness(rows,periods)}
 
 
 @router.get("/labels.csv")
