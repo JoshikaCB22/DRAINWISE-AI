@@ -53,3 +53,17 @@ The 16 overlapping blocks warrant checking existing water before interpreting ra
 To reproduce with the radar dependencies, run `python water.py`. It downloads and checks the [N12E078 tile](https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/ESA_WorldCover_10m_2021_v200_N12E078_Map.tif) and writes `data/water-grid.json`. Compare that file with the bundled `ui/water-grid.json`. The dashboard needs no download at runtime.
 
 © ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium. [WorldCover 2021 v200](https://doi.org/10.5281/zenodo.7254221) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Cropped, aggregated and recoloured for this map.
+
+## Road inspection shortlist
+
+Open **GIS map → Field inspection**. Choose radar increases or decreases, then select **Locate road** to highlight the segment and zoom to a crossing. The observation form uses that road. Verify actual conditions before recording an observation.
+
+The dashboard splits each road line at the radar grid boundaries and counts distinct changed blocks traversed by a positive length. A corner touch alone is excluded. The **All three checks** filter requires at least one crossed change block with zero 2021 permanent water samples, relative elevation at or below −2 m, and a mapped channel more than 250 m from the road midpoint. Missing channel data and incomplete boundary searches cannot pass. These are inspection heuristics. The rainfall slider affects the separate street screening legend.
+
+| Pilot extract | Segments crossing decreases | Segments crossing increases | Relative lows among increases | Passing all three checks |
+|---|---:|---:|---:|---:|
+| Velachery | 0 | 108 | 9 | 1 |
+| Madipakkam | 0 | 179 | 4 | 1 |
+| Pallikaranai | 0 | 137 | 4 | 0 |
+
+On the 12 December 2026 road snapshot, the two matches were `Velachery/1207183517/0` and `Madipakkam/206632258/0`. Both cross increases. Neither establishes a flood. Pallikaranai lacks mapped channel coverage in this extract. A zero result does not establish dry conditions or adequate drainage. Counts are per extract and can include overlapping roads. The road snapshot postdates both satellite layers.

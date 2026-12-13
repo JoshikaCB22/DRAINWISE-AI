@@ -1,3 +1,4 @@
+import Inspection from './Inspection'
 import water from './water-grid.json'
 import grid from './radar-grid.json'
 import {cellAt,radarImage} from './radar.mjs'
@@ -33,7 +34,7 @@ function MapPanel({visible,...props}){
  return mounted?<Atlas {...props}/>:null
 }
 
-function Atlas({data,v,set,onRoad}){
+function Atlas({data,v,set,onRoad,focus}){
  const depth=v.intensity*v.duration/60
  const [mode,change]=useState('screen')
  const lines=useRef(null)
@@ -44,6 +45,8 @@ function Atlas({data,v,set,onRoad}){
  const [sample,inspect]=useState(null)
  const counts={review:0,low:0,unknown:0,other:0}
  for(const f of data.roads)counts[screen(f.properties,depth)]++
+ const roadHandler=useRef(onRoad)
+ roadHandler.current=onRoad
  const ref=useRef(null)
  const [low,toggle]=useState(true)
  const [selected,pick]=useState(null)
@@ -55,7 +58,7 @@ function Atlas({data,v,set,onRoad}){
   const obs=new ResizeObserver(()=>map.invalidateSize())
   obs.observe(ref.current)
   function select(f,layer){
-   layer.on('click',()=>{pick(f.properties);onRoad(f.properties.terrain?f.id:null)})
+   layer.on('click',()=>{pick(f.properties);roadHandler.current(f.properties.terrain?f.id:null)})
   }
   lines.current=L.geoJSON(data.roads,{onEachFeature:select}).addTo(map)
   L.geoJSON(data.network,{filter:f=>f.properties.kind!=='continuation',
@@ -90,6 +93,20 @@ function Atlas({data,v,set,onRoad}){
  useEffect(()=>{
   if(showRadar)radar.current.overlay.setOpacity(opacity/100)
  },[data,showRadar,showWater,opacity])
+ useEffect(()=>{
+  if(!focus)return
+  const {map}=radar.current
+  const {road,point}=focus
+  displayRadar(true)
+  inspect(null)
+  pick(road.properties)
+
+  map.setView(point,17,{animate:false})
+  const trace=L.geoJSON(road,{interactive:false,style:{color:'#fff64a',weight:6}}).addTo(map)
+  const dot=L.circleMarker(point,{radius:8,weight:3,color:'#142339',fillColor:'#fff64a',fillOpacity:1,interactive:false}).addTo(map)
+  ref.current.scrollIntoView({block:'center'})
+  return ()=>{trace.remove();dot.remove()}
+ },[focus])
  useEffect(()=>{
   lines.current.setStyle(f=>{
    const p=f.properties
@@ -151,6 +168,7 @@ function Rain({event}){
 
 function Dashboard({area,user,page,go}){
  const [road,setRoad]=useState(null)
+ const [focus,locate]=useState(null)
  const [v,setScenario]=useState(initial)
  const [data,set]=useState(null),[error,fail]=useState(''),[storm,choose]=useState('michaung')
  useEffect(()=>{
@@ -168,7 +186,7 @@ function Dashboard({area,user,page,go}){
  {overview&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Mapped channels',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
  {(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
-  <MapPanel visible={overview||page==='Map'} onRoad={setRoad} data={map} v={v} set={setScenario}/>
+  <MapPanel focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>
   <div className="rail">
    <section className="distribution"><h2>Segment coverage</h2>
     <div className="coverageBar">{Object.entries(bands).map(([k,[name,color]])=><i key={k} style={{width:100*counts[k]/counts.total+'%',background:color}}/>)}</div>
@@ -178,6 +196,7 @@ function Dashboard({area,user,page,go}){
    <section hidden={!overview}><h2>Historical rainfall</h2>
     {event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{Object.hasOwn(labels,e.storm)?labels[e.storm]:e.storm+" · "+e.start}</option>)}</select>
     <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section>
+   {page==='Map'&&<Inspection roads={map.roads} focus={item=>{locate(item);setRoad(item.road.id)}}/>}
    {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
   </div>
  </main>

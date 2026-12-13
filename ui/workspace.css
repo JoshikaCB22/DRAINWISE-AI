@@ -111,3 +111,10 @@ aside nav svg{width:15px}
 .radarControls .legend span:before{height:11px;border:1px solid #607988}
 .radarControls small{display:block;margin:6px 0}
 .radarPixels{image-rendering:pixelated;pointer-events:none}
+
+.inspection label,.inspectionList button{display:grid;gap:5px;margin:10px 0;font-size:13px}
+.inspectionList{max-height:290px;overflow:auto}
+.inspectionList button{width:100%;text-align:left;background:#153d51;color:#eefaff;white-space:normal;overflow-wrap:anywhere}
+.inspectionList button:hover{background:#21566c}
+.inspectionList strong{color:#65e3d4}
+.inspection select{width:100%;min-width:0}
