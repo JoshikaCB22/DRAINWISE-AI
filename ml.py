@@ -60,9 +60,9 @@ def examples(db, stream):
     return records
 
 
-def split(records, holdout_area=None):
+def partition(records, holdout_area=None):
     if not records:
-        raise ValueError("No reviewed street observations. Training blocked.")
+        return [], []
     latest = max(records, key=lambda r: r["time"])["event"]
     test = [r for r in records if r["event"] == latest and
             (holdout_area is None or r["area"] == holdout_area)]
@@ -72,6 +72,13 @@ def split(records, holdout_area=None):
     if holdout_area:
         held.update(r["way"] for r in records if r["area"] == holdout_area)
     train = [r for r in records if r["event"] != latest and r["way"] not in held]
+    return train, test
+
+
+def split(records, holdout_area=None):
+    if not records:
+        raise ValueError("No reviewed street observations. Training blocked.")
+    train, test = partition(records, holdout_area)
     if len({r["event"] for r in train}) < 2:
         raise ValueError("Need two earlier events after excluding held-out OSM ways")
     if max(r["time"] for r in train) >= min(r["time"] for r in test):

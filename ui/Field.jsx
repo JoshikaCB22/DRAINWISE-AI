@@ -21,11 +21,38 @@ async function encode(file){
  })
 }
 
+function Readiness({data}){
+ if(!data)return null
+ const {ready,approved,eligible,pending,train,test,held_event,withheld,blockers,exclusions}=data
+ return <section className="readiness" aria-label="ML training readiness">
+  <h2>ML training readiness</h2>
+  <strong>{ready?'Ready for retrospective evaluation':'Training blocked'}</strong>
+  <p>{pending} awaiting review · {approved} approved · {eligible} eligible · {approved-eligible} excluded</p>
+  {blockers.map(reason=><p key={reason}>{reason}</p>)}
+  <table><thead><tr><th>Dataset</th><th>Events</th><th>Dry</th><th>Flooded</th></tr></thead>
+   <tbody>{[['Training',train],['Latest event',test]].map(([name,g])=>
+    <tr key={name}><th scope="row">{name}</th><td>{g.events}</td><td>{g.dry}</td><td>{g.flooded}</td></tr>)}</tbody>
+  </table>
+  <p>Training needs at least two earlier events. Both sets need dry and flooded observations.
+   {held_event&&<> Testing uses <b>{held_event}</b>. We withheld {withheld} earlier observations on roads also used for testing.</>}</p>
+  {approved>eligible&&<details><summary>Why records were excluded</summary>
+   {Object.entries(exclusions).map(([reason,n])=><p key={reason}>{n} · {reason}</p>)}</details>}
+  <small>All pilot areas · Checks only. No model runs automatically.</small>
+ </section>
+}
+
 export default function Field({map,road,setRoad,user}){
  const [rows,update]=useState([]),[note,say]=useState(''),[busy,lock]=useState(false)
  const [filter,choose]=useState('open')
  const street=map.roads.find(f=>f.id===road)
- async function refresh(){update(await (await request()).json())}
+ const [report,setReport]=useState(null)
+ async function refresh(){
+  setReport(null)
+  if(user.role==='investigator'){update(await (await request()).json());return}
+  const data=await (await request('/review-queue')).json()
+  update(data.rows)
+  setReport(data.readiness)
+ }
  useEffect(()=>{refresh().catch(e=>say(e.message))},[])
  async function run(action){
   lock(true);say('')
@@ -79,6 +106,7 @@ export default function Field({map,road,setRoad,user}){
   <div className="line"><h2>{user.role==='investigator'?'My submissions':'Review queue · all areas'}</h2>
    <div className="actions"><button disabled={busy} onClick={()=>run(async()=>'Queue refreshed')}>Refresh</button>
    {user.role!=='investigator'&&<button disabled={busy} onClick={()=>run(download)}>Export ML labels</button>}</div></div>
+  <Readiness data={report}/>
   <select aria-label="Review status" value={filter} onChange={e=>choose(e.target.value)}>
    <option value="open">Pending either review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="all">All records</option>
   </select>

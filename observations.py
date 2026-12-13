@@ -4,6 +4,7 @@ import csv
 import io
 import json
 import sqlite3
+from collections import Counter
 from contextlib import contextmanager, closing
 from datetime import datetime, timezone
 from pathlib import Path
@@ -14,7 +15,7 @@ from fastapi import Depends, APIRouter, HTTPException, Response
 from PIL import Image, ImageOps
 from pydantic import BaseModel, Field, HttpUrl, ConfigDict
 
-from ml import FIELDS, examples
+from ml import FIELDS, examples, partition, split
 from pilot import WINDOWS
 
 DATA = Path(__file__).resolve().parent/"data"
@@ -177,7 +178,8 @@ def annotate(rows):
                 if not row["submitted_by"] or not row["source_url"]:
                     continue
                 try:
-                    examples(db, io.StringIO(label_csv([row])))
+                    sample = examples(db, io.StringIO(label_csv([row])))[0]
+                    row["sample"] = {k: sample[k] for k in ("event","time","way","y")}
                 except ValueError as exc:
                     row["eligibility"] = str(exc).split(" at row ")[0]
                     continue
@@ -193,6 +195,36 @@ def annotate(rows):
     except sqlite3.Error:
         for row in approved:
             row.update(eligible=False, eligibility="Multi-event feature database unavailable")
+
+
+def readiness(rows):
+    approved = [r for r in rows if r["status"] == "approved"]
+    samples = [r["sample"] for r in approved if r["eligible"]]
+    train, test = partition(samples)
+    blockers = []
+    if any(r.get("conflict") for r in approved):
+        blockers.append("Resolve overlapping pilot records before exporting labels.")
+    try:
+        split(samples)
+    except ValueError as exc:
+        blockers.append(str(exc) if samples else "No approved observations qualify for export yet.")
+
+    def counts(group):
+        flooded = sum(r["y"] for r in group)
+        return dict(events=len({r["event"] for r in group}), dry=len(group)-flooded, flooded=flooded)
+
+    return dict(ready=not blockers, blockers=blockers, approved=len(approved),
+                pending=sum(r["status"] in ("pending","reviewed") for r in rows),
+                eligible=len(samples), train=counts(train), test=counts(test),
+                held_event=test[0]["event"] if test else None,
+                withheld=len(samples)-len(train)-len(test),
+                exclusions=Counter(r["eligibility"] for r in approved if not r["eligible"]))
+
+
+@router.get("/review-queue")
+def review_queue(user=Depends(accounts.staff)):
+    rows = records(user)
+    return {"rows": rows, "readiness": readiness(rows)}
 
 
 @router.get("/labels.csv")

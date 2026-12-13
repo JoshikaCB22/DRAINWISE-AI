@@ -63,6 +63,9 @@ class EvidenceRegister(unittest.TestCase):
         self.assertEqual(self.client.get(BASE+"/labels.csv").status_code,409)
         self.assertEqual(self.decide("Sam","reviewed"),200)
         self.assertTrue(self.client.get(BASE).json()[0]["eligible"])
+        report = self.client.get(BASE+"/review-queue").json()["readiness"]
+        self.assertEqual(report["test"]["dry"],1)
+        self.assertFalse(report["ready"])
         result = self.client.get(BASE+"/labels.csv")
         self.assertEqual(examples(self.db,io.StringIO(result.text))[0]["y"],0)
         self.assertEqual(self.decide("Ann","reviewed","reject"),409)
@@ -88,3 +91,32 @@ class EvidenceRegister(unittest.TestCase):
         self.decide("Sam","reviewed")
         self.assertIn("HTTPS",self.client.get(BASE).json()[0]["eligibility"])
         self.assertEqual(self.client.get(BASE+"/labels.csv").status_code,409)
+
+    def test_queue_access_and_pending(self):
+        self.submit()
+        url = BASE+"/review-queue"
+        as_user(self,"field","investigator")
+        self.assertEqual(self.client.get(url).status_code,403)
+        as_user(self,"staff","officer")
+        report = self.client.get(url).json()["readiness"]
+        self.assertEqual(report["pending"],1)
+        self.assertFalse(report["ready"])
+        self.assertEqual(report["eligible"],0)
+
+    def test_readiness_gates(self):
+        from observations import readiness
+        from test_ml import synthetic
+        samples = synthetic()
+        samples[0]["way"] = samples[-1]["way"]
+        rows = [dict(status="approved",eligible=True,sample=r) for r in samples]
+        report = readiness(rows)
+        self.assertTrue(report["ready"])
+        self.assertEqual(report["held_event"],"2003")
+        self.assertEqual(report["withheld"],1)
+        self.assertEqual(report["train"],dict(events=2,dry=23,flooded=24))
+        self.assertFalse(readiness(rows[:48])["ready"])
+        self.assertFalse(readiness(rows[::2])["ready"])
+        rows.append(dict(status="approved",eligible=False,conflict=True,eligibility="Overlap"))
+        report = readiness(rows)
+        self.assertFalse(report["ready"])
+        self.assertEqual(report["exclusions"],{"Overlap":1})

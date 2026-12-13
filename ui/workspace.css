@@ -89,3 +89,9 @@ aside nav svg{width:15px}
 .title small{font-size:10px}
 }
 @media print{.workspace{display:block}.workspace aside{display:none}.workspace article{width:100%;margin:0}section{box-shadow:none}}
+
+.readiness{margin:16px 0;overflow-wrap:anywhere}
+.readiness table{width:100%;border-collapse:collapse;font-size:.9rem}
+.readiness th,.readiness td{text-align:right;padding:8px 3px;border-bottom:1px solid #8199ac55}
+.readiness th:first-child{text-align:left}
+.readiness summary{cursor:pointer;margin-bottom:10px}

@@ -224,6 +224,10 @@ Records and photo copies persist in data/observations.sqlite outside the regener
 
 Export ML labels downloads verified.csv for approved records passing the individual checks in ml.py. Build the four-event database first. Photo-only observations, times outside the event coverage, mismatched snapshots, missing preceding rainfall and non-hourly UTC timestamps cannot be exported. For example, 12:30 IST is 07:00 UTC. Never adjust actual time to force a match. Retain new events for later coverage expansion. Run python ml.py --labels PATH_TO_CSV to check whether the export also meets the training split requirements. Approval never triggers training.
 
+## Check ML training readiness
+
+Administrators and municipal officers can open **Observations → ML training readiness** and select **Refresh** after data changes. The report uses the default all-area split from `ml.py`. It reserves the latest event with eligible observations for testing and removes earlier observations on the same OSM ways from training. Training needs two earlier events after removal. Both sets need explicit dry and flooded observations. Expand the exclusions to see why approved records were skipped. A passing check only means the dataset meets the minimum split requirements. It does not train a model or establish accuracy.
+
 ## Import another historical event
 
 1. Build the baseline with `python features.py --events events.csv` and sign in as an administrator.
