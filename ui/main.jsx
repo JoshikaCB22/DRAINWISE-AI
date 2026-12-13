@@ -24,6 +24,12 @@ async function get(path,signal){
  return r.json()
 }
 
+function MapPanel({visible,...props}){
+ const [mounted,ready]=useState(false)
+ useEffect(()=>{if(visible)ready(true)},[visible])
+ return mounted?<Atlas {...props}/>:null
+}
+
 function Atlas({data,v,set,onRoad}){
  const depth=v.intensity*v.duration/60
  const [mode,change]=useState('screen')
@@ -110,7 +116,7 @@ function Dashboard({area,user,page,go}){
  {overview&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Mapped channels',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
  {(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
-  <Atlas onRoad={setRoad} data={map} v={v} set={setScenario}/>
+  <MapPanel visible={overview||page==='Map'} onRoad={setRoad} data={map} v={v} set={setScenario}/>
   <div className="rail">
    <section className="distribution"><h2>Segment coverage</h2>
     <div className="coverageBar">{Object.entries(bands).map(([k,[name,color]])=><i key={k} style={{width:100*counts[k]/counts.total+'%',background:color}}/>)}</div>
@@ -118,7 +124,7 @@ function Dashboard({area,user,page,go}){
     <button className="jump" onClick={()=>go(road||field||!overview?'Observations':'Map')}>{road?(user.role==='officer'?'Review observations':'Record selected road'):field||!overview?'Open observations':'Explore GIS map'} →</button>
    </section>
    <section hidden={!overview}><h2>Historical rainfall</h2>
-    {event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{labels[e.storm]||e.storm}</option>)}</select>
+    {event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{Object.hasOwn(labels,e.storm)?labels[e.storm]:e.storm+" · "+e.start}</option>)}</select>
     <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section>
    {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
   </div>

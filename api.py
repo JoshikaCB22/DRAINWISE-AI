@@ -8,6 +8,8 @@ from features import project, midpoint, context
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.responses import JSONResponse
 import accounts
+import event_store
+import sqlite3
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
@@ -76,6 +78,7 @@ def rain(area: str):
                          for r in csv.DictReader(rows) if r["area"] == area]
             if hours:
                 events.append(dict(**event, hours=hours))
+    events.extend(event_store.extra_rain(area,enabled))
     if not events and not any(DATA.glob("rain_*.csv")):
         raise HTTPException(503, "Generate rainfall files with rainfall.py")
     return events
@@ -123,3 +126,14 @@ def health():
     if not all((ROOT/"dist"/name).is_file() for name in ("main.js","main.css")):
         raise HTTPException(503, "Bundle missing")
     return {"status":"ready"}
+
+@app.post("/api/admin/events",status_code=201)
+def import_window(event:event_store.Window,user=Depends(accounts.admin)):
+    try:
+        return event_store.add_event(event,user["name"])
+    except ValueError as exc:
+        raise HTTPException(422,str(exc)) from exc
+    except (OSError,KeyError,TypeError) as exc:
+        raise HTTPException(502,"Rainfall provider unavailable or response incomplete.") from exc
+    except sqlite3.Error as exc:
+        raise HTTPException(409,"Import failed. Check the feature database and archive.") from exc

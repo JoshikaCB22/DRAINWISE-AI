@@ -84,8 +84,10 @@ def submit(item: Record, user=Depends(accounts.submitter)):
     layer = DATA/f"{area}.terrain.geojson"
     if not layer.exists():
         raise HTTPException(503, "Road layer unavailable")
-    if not any(f["id"] == item.segment_id and f["properties"]["snapshot"] == item.snapshot
-               and f["properties"]["kind"] == "road" for f in json.loads(layer.read_bytes())["features"]):
+    feature = next((f for f in json.loads(layer.read_bytes())["features"]
+                    if f["id"] == item.segment_id and f["properties"]["snapshot"] == item.snapshot
+                    and f["properties"]["kind"] == "road"), None)
+    if feature is None:
         raise HTTPException(409, "Road snapshot changed. Reload and reselect the road.")
     stamp = item.observed_utc
     if stamp.tzinfo is None or stamp > datetime.now(timezone.utc):
@@ -100,6 +102,10 @@ def submit(item: Record, user=Depends(accounts.submitter)):
         raise HTTPException(422, "Attach a photo or an HTTPS evidence link.")
     try:
         with database() as db:
+            db.execute("""CREATE TABLE IF NOT EXISTS road_snapshots(
+                segment_id TEXT, snapshot TEXT, feature TEXT, PRIMARY KEY(segment_id,snapshot))""")
+            db.execute("INSERT OR IGNORE INTO road_snapshots VALUES(?,?,?)",
+                       (item.segment_id,item.snapshot,json.dumps(feature)))
             row = db.execute("""INSERT INTO observations
                 (segment_id,snapshot,observed_utc,outcome,source_url,depth_cm,photo,submitted_by)
                 VALUES (?,?,?,?,?,?,?,?)""", (item.segment_id, item.snapshot,
@@ -113,10 +119,13 @@ def submit(item: Record, user=Depends(accounts.submitter)):
 @router.get("")
 def records(user=Depends(accounts.current)):
     with database() as db:
-        return [dict(r) for r in db.execute("""SELECT id,submitted_by,segment_id,snapshot,observed_utc,
+        rows = [dict(r) for r in db.execute("""SELECT id,submitted_by,segment_id,snapshot,observed_utc,
             source_url,outcome,depth_cm,status,reviewer,independent_verifier,
             photo IS NOT NULL AS has_photo FROM observations WHERE ? OR submitted_by=? ORDER BY id DESC""",
             (user["role"]!="investigator",user["name"]))]
+
+    annotate(rows)
+    return rows
 
 
 @router.get("/{key}/photo")
@@ -154,29 +163,44 @@ def label_csv(rows):
     return stream.getvalue()
 
 
-@router.get("/labels.csv")
-def export(user=Depends(accounts.staff)):
-    if not (DATA/"features.sqlite").is_file():
-        raise HTTPException(409, "Build the four-event feature database first.")
-    approved = [r for r in records(user) if r["status"] == "approved" and r["submitted_by"]]
-    accepted, seen = [], set()
+def annotate(rows):
+    approved = [r for r in rows if r["status"] == "approved"]
+    if not approved:
+        return
+    seen = {}
     try:
         with closing(sqlite3.connect((DATA/"features.sqlite").as_uri()+"?mode=ro", uri=True)) as db:
             db.row_factory = sqlite3.Row
+            db.execute("BEGIN")
             for row in approved:
+                row.update(eligible=False, eligibility="Missing submitter or HTTPS evidence link")
+                if not row["submitted_by"] or not row["source_url"]:
+                    continue
                 try:
                     examples(db, io.StringIO(label_csv([row])))
-                except ValueError:
+                except ValueError as exc:
+                    row["eligibility"] = str(exc).split(" at row ")[0]
                     continue
                 street = db.execute("SELECT osm_way,lon,lat FROM streets WHERE id=?",
                                     (row["segment_id"],)).fetchone()
                 key = (*street, row["observed_utc"])
                 if key in seen:
-                    raise HTTPException(409, "Overlapping pilot records require manual reconciliation.")
-                seen.add(key)
-                accepted.append(row)
-    except sqlite3.Error as exc:
-        raise HTTPException(409, "Rebuild the four-event feature database.") from exc
+                    for item in (row,seen[key]):
+                        item.update(eligible=False, conflict=True, eligibility="Overlapping pilot records require manual reconciliation")
+                else:
+                    seen[key] = row
+                    row.update(eligible=True, eligibility="Evidence, road snapshot and rainfall hours match")
+    except sqlite3.Error:
+        for row in approved:
+            row.update(eligible=False, eligibility="Multi-event feature database unavailable")
+
+
+@router.get("/labels.csv")
+def export(user=Depends(accounts.staff)):
+    approved = [r for r in records(user) if r["status"] == "approved" and r["submitted_by"]]
+    if any(r.get("conflict") for r in approved):
+        raise HTTPException(409, "Overlapping pilot records require manual reconciliation.")
+    accepted = [r for r in approved if r["eligible"]]
     if not accepted:
         raise HTTPException(409, "No approved records match the ML evidence and event requirements.")
     return Response(label_csv(accepted), media_type="text/csv", headers={

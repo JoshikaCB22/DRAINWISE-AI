@@ -163,6 +163,8 @@ def build(db, folder, rain, events=None):
     if events:
         with events.open(newline="", encoding="utf-8") as stream:
             periods = import_events(db, folder, stream)
+        from event_store import replay
+        replay(db, folder)
     else:
         with rain.open(newline="", encoding="utf-8") as stream:
             db.executemany("INSERT INTO rainfall VALUES (?,?,?,?,?,?,?,?,?)", rain_rows(stream))

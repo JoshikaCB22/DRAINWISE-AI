@@ -224,13 +224,24 @@ Records and photo copies persist in data/observations.sqlite outside the regener
 
 Export ML labels downloads verified.csv for approved records passing the individual checks in ml.py. Build the four-event database first. Photo-only observations, times outside the event coverage, mismatched snapshots, missing preceding rainfall and non-hourly UTC timestamps cannot be exported. For example, 12:30 IST is 07:00 UTC. Never adjust actual time to force a match. Retain new events for later coverage expansion. Run python ml.py --labels PATH_TO_CSV to check whether the export also meets the training split requirements. Approval never triggers training.
 
+## Import another historical event
+
+1. Build the baseline with `python features.py --events events.csv` and sign in as an administrator.
+2. Under Administration → Historical rainfall datasets, enter a unique ID such as `dec2023-extra` and inclusive start and end dates in IST. Choose 1–31 completed days outside all existing windows.
+3. Select **Import rainfall**. Open-Meteo must return complete ERA5 hourly totals for all three pilot areas, including enough preceding hours for rolling totals. Recent days may still be unavailable.
+4. After success, save any unfinished work and reload. Select the event on Overview. Hiding an event affects the dashboard only.
+
+Back up `data/event_archive.sqlite` privately. It stores the provider response, request URL, importer and time. Multi-event builds replay it automatically. Stop the dashboard before rebuilding the database. Imports are append-only and provide rainfall context only.
+
+New submissions retain a copy of the selected road feature in the observations database. This preserves the map used at submission. Historical alignment still needs independent checks. Approved records show their ML export eligibility in the review queue. Both the observation hour and the preceding hour must belong to the same event. Overlapping pilot records block the whole export until reconciled.
+
 ## Local access controls
 
 Use the administrator panel to create separate accounts for each participant. Keep the host and data directory private. Login sessions last up to eight hours. Disabling a user revokes their sessions. Sign out on shared machines.
 
 | Account | Access |
 |---|---|
-| Administrator | Manage account activation, historical rainfall visibility and submission availability. Submit, review, optimize and export. |
+| Administrator | Manage account activation, historical rainfall imports and visibility and submission availability. Submit, review, optimize and export. |
 | Municipal officer | Inspect submissions and photos, review evidence, run optimization and export approved records and reports. |
 | Field investigator | View the map and weather, submit observations and inspect personal submissions. |
 

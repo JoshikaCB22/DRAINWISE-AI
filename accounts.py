@@ -1,5 +1,6 @@
 """Local pilot accounts. Bootstrap happens only in the host terminal."""
 import getpass
+import event_store
 import csv
 import hashlib
 import secrets
@@ -183,7 +184,9 @@ if __name__=="__main__":
 def dataset_settings():
     with store() as db, Path(__file__).with_name("events.csv").open(newline="") as f:
         hidden = {r[0] for r in db.execute("SELECT storm FROM hidden")}
-        return {r["storm"]:r["storm"] not in hidden for r in csv.DictReader(f)}
+        names = [r["storm"] for r in csv.DictReader(f)]
+        names.extend(row[0] for row in event_store.read_archive(event_store.DATA))
+        return {name:name not in hidden for name in names}
 
 
 @router.post("/admin/datasets/{storm}")

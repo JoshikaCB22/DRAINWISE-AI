@@ -86,6 +86,7 @@ export default function Field({map,road,setRoad,user}){
   {!visible.length&&<p>No matching records.</p>}
   {visible.map(r=><div className="evidence" key={r.id+r.status}>
    <b>#{r.id} · {r.segment_id} · {r.outcome} · {r.status}</b>
+   {r.status==='approved'&&<p><strong>{r.eligible?'Eligible for ML export':'Excluded from ML export'}</strong> · {r.eligibility}</p>}
    <p>{new Date(r.observed_utc).toLocaleString('en-GB',{timeZone:'Asia/Kolkata'})} IST · Depth {r.depth_cm==null?'unknown':r.depth_cm+' cm'} · Map snapshot {r.snapshot}</p>
    <a target="_blank" rel="noreferrer" href={'https://www.openstreetmap.org/way/'+r.segment_id.split('/')[1]}>OSM way</a>
    {r.source_url&&<> · <a target="_blank" rel="noreferrer" href={r.source_url}>Evidence source</a></>}

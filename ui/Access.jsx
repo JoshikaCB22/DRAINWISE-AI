@@ -21,6 +21,19 @@ function Credentials({admin=false,submit}){
 }
 export function Management({user}){
  const [data,set]=useState(null),[note,say]=useState('')
+ const [busy,lock]=useState(false),[result,report]=useState('')
+ async function importEvent(e){
+  e.preventDefault()
+  const form=e.currentTarget
+  lock(true)
+  report('Checking hourly rainfall for all pilot areas…')
+  try{
+   const event=await call('admin/events',Object.fromEntries(new FormData(form)))
+   form.reset()
+   report('Imported '+event.storm+' · '+event.hours_per_area+' hours per area. Reload to see it on the dashboard.')
+   await manage()
+  }catch(error){report(error.message)}finally{lock(false)}
+ }
  async function manage(path,body){
   try{
    if(path)await call('admin/'+path,body)
@@ -37,9 +50,17 @@ export function Management({user}){
  {data&&<>
  <button onClick={()=>manage('intake?enabled='+!data.intake,{})}>{data.intake?'Pause':'Resume'} submissions</button>
  <h3>Historical rainfall datasets</h3>
+ <p>Import 1–31 completed days in IST. Choose dates outside existing events. Imports are permanent.</p>
+ <form onSubmit={importEvent}>
+ <label>Event ID<input required name="storm" pattern="[a-z][a-z0-9_\-]{2,39}" title="3–40 lowercase letters, digits, underscores or hyphens. Start with a letter." placeholder="dec2023"/></label>
+ <label>Start date<input required type="date" name="start"/></label>
+ <label>End date<input required type="date" name="end"/></label>
+ <button disabled={busy}>Import rainfall</button>
+ </form>
+ <p role="status">{result}</p>
  <p>Changing visibility reloads this page and clears unsaved form entries. Files are preserved.</p>
  {Object.entries(data.datasets).map(([id,active])=><div key={id} className="line member">{id}
- <button onClick={()=>manage('datasets/'+id+'?enabled='+!active,{})}>{active?'Hide':'Show'} {id}</button></div>)}
+ <button disabled={busy} onClick={()=>manage('datasets/'+id+'?enabled='+!active,{})}>{active?'Hide':'Show'} {id}</button></div>)}
  <h3>Accounts</h3>
  {data.users.map(u=><div className="line member" key={u.name}><b>{u.name}</b> {roles[u.role]} · {u.active?'Active':'Disabled'}
  {user.name!==u.name&&<button onClick={()=>manage('users/'+u.name+'?active='+!u.active,{})}>{u.active?'Disable':'Enable'}</button>}</div>)}</>}

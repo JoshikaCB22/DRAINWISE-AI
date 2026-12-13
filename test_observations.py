@@ -62,6 +62,7 @@ class EvidenceRegister(unittest.TestCase):
         self.assertEqual(self.decide("amy","reviewed"),409)
         self.assertEqual(self.client.get(BASE+"/labels.csv").status_code,409)
         self.assertEqual(self.decide("Sam","reviewed"),200)
+        self.assertTrue(self.client.get(BASE).json()[0]["eligible"])
         result = self.client.get(BASE+"/labels.csv")
         self.assertEqual(examples(self.db,io.StringIO(result.text))[0]["y"],0)
         self.assertEqual(self.decide("Ann","reviewed","reject"),409)
@@ -85,4 +86,5 @@ class EvidenceRegister(unittest.TestCase):
         self.assertEqual(self.client.get(BASE+"/1/photo").headers["content-type"],"image/jpeg")
         self.decide("Amy","pending")
         self.decide("Sam","reviewed")
+        self.assertIn("HTTPS",self.client.get(BASE).json()[0]["eligibility"])
         self.assertEqual(self.client.get(BASE+"/labels.csv").status_code,409)
