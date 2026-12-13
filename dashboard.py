@@ -1,5 +1,6 @@
 """Prepare missing pilot inputs and launch the local React dashboard."""
 import csv
+import json
 import os
 import shutil
 import subprocess
@@ -7,6 +8,7 @@ import sys
 from pathlib import Path
 
 from pilot import WINDOWS
+from extract_channels import channel_layer
 
 
 def prepare():
@@ -17,7 +19,8 @@ def prepare():
         subprocess.run([npm, "ci"], check=True)
     subprocess.run([npm, "run", "build"], check=True)
     prepare_data()
-    if not Path("data/features.sqlite").exists():
+    db = Path("data/features.sqlite")
+    if not db.exists() or any(p.stat().st_mtime > db.stat().st_mtime for p in Path("data").glob("*.drainage.geojson")):
         prepare_features()
 
 
@@ -34,6 +37,10 @@ def prepare_data():
     for stage in ("terrain", "drainage"):
         def stale(area):
             derived = data/f"{area}.{stage}.geojson"
+            if stage=="drainage" and derived.exists():
+                expected = (channel_layer(data,area) or {}).get("channel_context")
+                if json.loads(derived.read_bytes())["summary"].get("channel_context") != expected:
+                    return True
             return not derived.exists() or derived.stat().st_mtime < (data/f"{area}.geojson").stat().st_mtime
         if missing or any(stale(a) for a in WINDOWS):
             subprocess.run([sys.executable, f"{stage}.py"], check=True)

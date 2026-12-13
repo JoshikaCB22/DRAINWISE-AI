@@ -2,7 +2,7 @@ import {bands,screen} from './screen.mjs'
 
 export function quality(p){
  if(!Number.isFinite(p.terrain.relative_m))return 'Missing elevation'
- if(!Number.isFinite(p.channel_distance_m))return 'No mapped channels'
+ if(!Number.isFinite(p.channel_distance_m))return 'No local channel coverage'
  if(p.edge_window)return 'Near map edge'
  return 'Screenable'
 }

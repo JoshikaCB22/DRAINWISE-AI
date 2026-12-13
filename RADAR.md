@@ -63,7 +63,7 @@ The dashboard splits each road line at the radar grid boundaries and counts dist
 | Pilot extract | Segments crossing decreases | Segments crossing increases | Relative lows among increases | Passing all three checks |
 |---|---:|---:|---:|---:|
 | Velachery | 0 | 108 | 9 | 1 |
-| Madipakkam | 0 | 179 | 4 | 1 |
+| Madipakkam | 0 | 179 | 4 | 2 |
 | Pallikaranai | 0 | 137 | 4 | 0 |
 
-On the 12 December 2026 road snapshot, the two matches were `Velachery/1207183517/0` and `Madipakkam/206632258/0`. Both cross increases. Neither establishes a flood. Pallikaranai lacks mapped channel coverage in this extract. A zero result does not establish dry conditions or adequate drainage. Counts are per extract and can include overlapping roads. The road snapshot postdates both satellite layers.
+On the 12 December 2026 road snapshot, the buffered network yields three matches, `Velachery/1207183517/0`, `Madipakkam/206632258/0` and `Madipakkam/27442649/4`. All cross increases. None establishes a flood. Pallikaranai has only peripheral channel coverage. A zero result does not establish dry conditions or adequate drainage. Counts are per extract and can include overlapping roads. The road snapshot postdates both satellite layers.

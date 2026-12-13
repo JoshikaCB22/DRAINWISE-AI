@@ -4,6 +4,7 @@
 !*.py
 !events.csv
 !reports.csv
+!channel-source.json
 !package.json
 !package-lock.json
 !ui/

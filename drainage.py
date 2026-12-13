@@ -7,6 +7,7 @@ from pathlib import Path
 import networkx as nx
 
 from pilot import WINDOWS
+from extract_channels import channel_layer
 
 
 def distance(a, b):
@@ -73,12 +74,17 @@ def analyse(layer, area, radius=50):
                    segments=len(links), nodes=len(graph), components=len(components),
                    junctions=sum(d >= 3 for _, d in graph.degree), endpoints=len(ends),
                    cut_links=len(bridges), review_radius_m=radius, nearby_ends=gaps)
+    if "channel_context" in layer:
+        summary["channel_context"] = layer["channel_context"]
+        if links and not layer["channel_context"]["interior_ways"]:
+            summary["coverage"] = "peripheral_only"
     return dict(type="FeatureCollection", features=lines+points, summary=summary)
 
 
 if __name__ == "__main__":
     folder = Path("data")
     for name in WINDOWS:
-        result = analyse(json.loads((folder / f"{name}.geojson").read_bytes()), name)
+        layer = channel_layer(folder,name) or json.loads((folder / f"{name}.geojson").read_bytes())
+        result = analyse(layer, name)
         (folder / f"{name}.drainage.geojson").write_text(json.dumps(result, allow_nan=False))
         print(json.dumps(result["summary"]))

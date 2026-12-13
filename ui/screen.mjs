@@ -16,7 +16,7 @@ export function screen(p,depth){
 export function explain(p,depth){
  const rel=p.terrain.relative_m
  const elevation=Number.isFinite(rel)?Math.abs(rel)+' m '+(rel>0?'above':rel<0?'below':'from')+' nearby median':'Relative elevation unavailable'
- const proximity=!Number.isFinite(p.channel_distance_m)?'No channel coverage':
+ const proximity=!Number.isFinite(p.channel_distance_m)?'No channel coverage for this road':
   p.edge_window?'250 m search crosses the map boundary':p.channel_distance_m+' m to nearest mapped channel'
  return [bands[screen(p,depth)][0],elevation,proximity,Number(depth.toFixed(2))+' mm scenario'].join(' · ')
 }

@@ -89,6 +89,23 @@ Relative height is the median of each sampled cell's difference from eight surro
 
 [Copernicus Digital Elevation Model](https://registry.opendata.aws/copernicus-dem/) GLO-30 accessed 2026-12-12. Contains modified Copernicus DEM data (2021 release). See the linked licence before redistribution. Road geometry © OpenStreetMap contributors, ODbL. Generated layers stay local.
 
+## Buffered drainage coverage
+
+The dashboard and feature database use [channel-source.json](channel-source.json), a compact extract of OSM drains, ditches and canals from [Geofabrik Southern Zone, 12 December 2026](https://download.geofabrik.de/asia/india/southern-zone/). The file is a derived database © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), distributed under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). The PBF replication time and SHA-256 are stored separately from the road snapshots. Each search extends 0.004° on every side, about 430–445 m here. Ways crossing the box are retained whole, including lines with no node inside. Network link counts include peripheral geometry. The original road windows, segment IDs and terrain inputs remain independent.
+
+| Area | Previously screenable | Now screenable | Still incomplete | Links including buffer |
+|---|---:|---:|---:|---:|
+| Velachery | 2,007 | 2,802 | 9 | 18 |
+| Pallikaranai | 0 | 64 | 2,396 | 6 |
+| Madipakkam | 1,456 | 2,300 | 3 | 15 |
+| Total records | 3,463 | 5,166 | 2,408 | 39 |
+
+Results use 12 December 2026 road extracts. Search-boundary flags fell from 2,202 to 13. One remaining boundary flag overlaps a missing-channel record. All five waterway ways near Pallikaranai lie outside its original box. Only road midpoints within 250 m of these mapped lines receive local proximity data. Unmapped infrastructure remains unknown. Where interior channels exist, distances beyond 250 m describe the nearest line in the expanded extract and could overstate true distance. This screening cannot establish drain capacity or flood probability.
+
+With the dashboard stopped, rebuild an existing pilot using `python drainage.py`, `python features.py --events events.csv` and `python audit_pilot.py`. Native startup checks for changed source metadata. The bundled file covers channels only. A fresh installation still needs road, elevation and rainfall inputs. Original raw road extracts and optional PostGIS staging retain their original extent.
+
+To refresh the derived channel inventory, obtain a complete regional OSM PBF covering all three expanded boxes including referenced nodes. Check its publisher checksum. Install `python -m pip install osmium==4.4.0 shapely` and run `python extract_channels.py PATH_TO_REGIONAL.osm.pbf` on Python 3.12. The result in `data/channel-source.json` takes priority over the bundled version. Review it and rebuild as above. Preserve the old version for reproducibility. The archived source was `southern-zone-261212.osm.pbf`, publisher MD5 `be60dfc7680c6b20c5c39cba826ee97b`.
+
 ## Drainage network review
 
 After downloading the three pilot extracts, run:
@@ -127,7 +144,7 @@ WHERE area = 'Velachery' AND end_ist = '2023-12-04T12:30:00+05:30'
 ORDER BY id LIMIT 20;
 ```
 
-- streets stores one row per snapshot segment. Coordinates are the midpoint along the road in a local planar approximation at 13° N. Distances are from that midpoint to the nearest mapped channel polyline in the same extract. Density is mapped channel kilometres clipped to a 250 m disk divided by disk area in square kilometres.
+- streets stores one row per snapshot segment. Coordinates are the midpoint along the road in a local planar approximation at 13° N. Distances are from that midpoint to the nearest eligible mapped channel polyline in the expanded extract. Density is mapped channel kilometres clipped to a 250 m disk divided by disk area in square kilometres.
 - channels_missing means no usable channels in the extract. Both metrics then stay NULL. Zero density only means no mapped length within the disk. edge_window flags disks extending outside the study window. More distant channels outside the extract may also affect nearest distances. These flags and terrain_status indicate limitations, not calibrated confidence.
 - rainfall joins by area in the street_hour view. The key is segment id plus end_utc. Keep shared storm and grid hours together in evaluation. grade_missing and rain_incomplete expose missing grade and six-hour totals.
 - reports and review hold source evidence separately. Only join review for manual checks using id and snapshot. Never use report matches as predictive features or ground truth. The map snapshot postdates the storm. Verify historical conditions before training. No capacity, flood probabilities or dry labels are inferred.

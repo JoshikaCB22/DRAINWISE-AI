@@ -147,7 +147,7 @@ function Atlas({data,v,set,onRoad,focus}){
   <div className="info" aria-live="polite">{selected?<><b>{selected.name||selected.kind}</b> · {selected.terrain?
   (mode==='screen'?explain(selected,depth)+' · ':'')+'Surface '+(selected.terrain.surface_m??'—')+' m · Grade '+(selected.terrain.grade_pct==null?'unavailable':selected.terrain.grade_pct+'%'):
   selected.degree?selected.degree+' connections':'Mapped channel · Capacity unknown'}</>:'Select a road, channel or junction to inspect it.'}</div>
-  <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · {data.snapshot.slice(0,10)} · Modified Copernicus DEM GLO-30</small>
+  <small>© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · Roads {data.snapshot.slice(0,10)}{data.network.summary.channel_context&&<> · Channels via Geofabrik {data.network.summary.channel_context.snapshot.slice(0,10)}</>} · Modified Copernicus DEM GLO-30</small>
  </section>
 }
 
@@ -185,8 +185,9 @@ function Dashboard({area,user,page,go,target}){
  const overview=page==='Overview', counts=summarize(map.roads,v.intensity*v.duration/60)
  const field=user.role==='investigator'
  return <>
- {overview&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Mapped channels',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
+ {overview&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Channel links incl. buffer',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
  {(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
+ {(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}
  <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
   <MapPanel focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>
   <div className="rail">

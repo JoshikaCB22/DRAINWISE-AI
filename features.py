@@ -10,6 +10,7 @@ from itertools import pairwise
 from pathlib import Path
 
 from pilot import WINDOWS
+from extract_channels import channel_layer, expanded
 
 X = 111195 * math.cos(math.radians(13))
 Y = 111195
@@ -51,6 +52,8 @@ def proximity(point, edges):
 
 
 SCHEMA = """
+CREATE TABLE channel_sources(area TEXT PRIMARY KEY, snapshot TEXT, source_sha256 TEXT,
+ search_bounds TEXT, interior_ways INTEGER);
 CREATE TABLE streets(
  id TEXT PRIMARY KEY, area TEXT, snapshot TEXT NOT NULL, osm_way INTEGER, name TEXT,
  lon REAL, lat REAL, length_m REAL, surface_m REAL, relative_m REAL, grade_pct REAL,
@@ -73,11 +76,18 @@ CREATE VIEW street_hour AS SELECT s.*, p.storm, r.end_utc,r.end_ist,r.model,r.gr
 """
 
 
-def context(area, point, edges):
+def context(area, point, edges, coverage=None):
     south, west, north, east = WINDOWS[area]
+    if coverage:
+        if coverage["bounds"] != expanded(area):
+            raise ValueError("Unexpected channel search bounds")
+        south, west, north, east = coverage["bounds"]
     lon, lat = 80+point[0]/X, 13+point[1]/Y
     boundary = min((lon-west)*X, (east-lon)*X, (lat-south)*Y, (north-lat)*Y)
     dist, density = proximity(point, edges)
+    # A peripheral channel provides local evidence only within the search radius.
+    if coverage and not coverage["interior_ways"] and dist is not None and dist > R:
+        dist, density = None, None
     return lon, lat, dist, density, boundary < R
 
 
@@ -86,9 +96,17 @@ def streets(folder, area):
         return json.loads((folder/f"{area}{suffix}.geojson").read_bytes())["features"]
 
     source = {f["id"]: f for f in load("")}
+    buffered = channel_layer(folder, area)
+    coverage = buffered["channel_context"] if buffered else None
+    network = json.loads((folder/f"{area}.drainage.geojson").read_bytes())
+    if coverage != network.get("summary",{}).get("channel_context"):
+        raise ValueError("Channel source changed. Rebuild drainage layers.")
+    if buffered:
+        source = {k:v for k,v in source.items() if v["properties"]["kind"]=="road"}
+        source.update({f["id"]:f for f in buffered["features"]})
     edges, roads = [], []
     for suffix, kind in [(".drainage", "channel"), (".terrain", "road")]:
-        for f in load(suffix):
+        for f in (network["features"] if kind=="channel" else load(suffix)):
             if f["geometry"]["type"] == "Point":
                 continue
             original = source.pop(f["id"])
@@ -104,7 +122,7 @@ def streets(folder, area):
     if source:
         raise ValueError(f"Incomplete layers for {area}")
     for key, p, point in roads:
-        lon, lat, dist, density, at_edge = context(area, point, edges)
+        lon, lat, dist, density, at_edge = context(area, point, edges, coverage)
         t = p["terrain"]
         yield (key, area, p["snapshot"], p["osm_way"], p["name"], lon, lat,
                t["length_m"], t["surface_m"], t["relative_m"], t["grade_pct"],
@@ -160,6 +178,11 @@ def build(db, folder, rain, events=None):
     for area in WINDOWS:
         db.executemany("INSERT INTO streets VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
                        streets(folder, area))
+        buffered = channel_layer(folder,area)
+        if buffered:
+            info = buffered["channel_context"]
+            db.execute("INSERT INTO channel_sources VALUES (?,?,?,?,?)",
+                       (area,info["snapshot"],info["source_sha256"],json.dumps(info["bounds"]),info["interior_ways"]))
     if events:
         with events.open(newline="", encoding="utf-8") as stream:
             periods = import_events(db, folder, stream)

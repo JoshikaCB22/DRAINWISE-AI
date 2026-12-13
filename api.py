@@ -16,6 +16,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from pilot import WINDOWS
+from extract_channels import channel_layer
 from weather import get_weather
 from optimizer import Scenario, optimize
 from observations import router
@@ -96,17 +97,22 @@ def layers(area: str):
         raise HTTPException(503, "Generate pilot layers, then run terrain.py and drainage.py")
     if not roads:
         raise HTTPException(503, "Road layer empty")
-    dates = {f["properties"]["snapshot"] for f in roads+network["features"]
+    coverage = network["summary"].get("channel_context")
+    if coverage != (channel_layer(DATA,area) or {}).get("channel_context"):
+        raise HTTPException(409, "Rebuild the drainage network and feature database.")
+    roads_date = {f["properties"]["snapshot"] for f in roads}
+    dates = {f["properties"]["snapshot"] for f in network["features"]
              if f["geometry"]["type"] == "LineString"}
-    if len(dates) != 1 or None in dates:
+    if len(roads_date)!=1 or None in roads_date or (dates and dates != (
+            {coverage["snapshot"]} if coverage else roads_date)):
         raise HTTPException(409, "Rebuild layers from the same OSM snapshot")
     edges = [edge for f in network["features"] if f["geometry"]["type"] == "LineString"
              for edge in pairwise(map(project, f["geometry"]["coordinates"]))]
     for road in roads:
         point = midpoint(list(map(project, road["geometry"]["coordinates"])))
-        _, _, distance, _, at_edge = context(area, point, edges)
+        _, _, distance, _, at_edge = context(area, point, edges, coverage)
         road["properties"].update(channel_distance_m=distance, edge_window=at_edge)
-    return dict(roads=roads, network=network, snapshot=dates.pop(), bounds=WINDOWS[area])
+    return dict(roads=roads, network=network, snapshot=roads_date.pop(), bounds=WINDOWS[area])
 
 
 @app.get("/api/weather/{area}", dependencies=[Depends(accounts.current)])

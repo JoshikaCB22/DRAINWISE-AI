@@ -6,7 +6,11 @@
 
 The original brief permits starting with these three areas. Perungudi and Mudichur are later expansion areas. The first research milestone is to demonstrate that unseen storms can be evaluated using independently verified street outcomes. More interface features cannot resolve missing observations.
 
-## What the data supports
+## Follow-up after the audit
+
+The [buffered channel rebuild](README.md#buffered-drainage-coverage) raised screening coverage to 5,166 of 7,574 records (68.2%). The 60 mm example now flags 135 Velachery and 68 Madipakkam records. Only 64 Pallikaranai records have local coverage, all based on channels outside the pilot boundary. Its interior still needs survey data. The [updated inspection shortlist](RADAR.md#road-inspection-shortlist) has three candidates. The table and priorities below preserve the pre-buffer audit baseline.
+
+## What the data supported at the audit baseline
 
 | Study window | Segments | Grade estimates | Screenable | Incomplete | Review at 60 mm | Channel links |
 |---|---:|---:|---:|---:|---:|---:|
