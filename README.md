@@ -386,3 +386,11 @@ Both cards use the same storm, runoff fraction and contributing area. The bars s
 In **Optimization → Before and after**, choose a preview and select **Download printable report** for a standalone HTML file or **Download CSV** for a spreadsheet. Open the HTML file in a browser to print or save as PDF. The downloads use the completed calculation for the current inputs. Changing the budget or target temporarily hides the controls while the planner recalculates.
 
 The report distinguishes the preview from the optimizer’s recommendation, lists all six options and records the scenario, target, budget and UTC export time. If no option qualifies, it explains whether funding or the target is the constraint. A blank reduction percentage means the original drain had no simulated excess. These hypothetical estimates require field validation.
+
+### Scenario history
+
+In **Simulation → Scenario history**, officers and administrators can name and save the six current drain settings. Each save creates a new snapshot with a unique ID and a timestamp displayed in India time. The local accounts database stores each user's snapshots separately. They remain available after a refresh or pilot layer rebuild.
+
+Choose a saved baseline and compare it with the current sliders or another saved run. The table recalculates available capacity and excess volume using the current simulator. The difference compares the right-hand column with the baseline. Changing multiple inputs at once cannot isolate the effect of a single intervention.
+
+**Load baseline** replaces current simulation settings and updates street screening and optimization. Budget, reduction target and synthetic playground settings remain separate. **Delete baseline** asks for confirmation and removes only the selected saved copy.

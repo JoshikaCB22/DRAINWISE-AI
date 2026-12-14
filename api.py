@@ -21,6 +21,7 @@ from extract_channels import channel_layer
 from weather import get_weather
 from optimizer import Scenario, optimize
 from observations import router
+import scenarios
 
 ROOT = Path(__file__).resolve().parent
 DATA = ROOT / "data"
@@ -28,6 +29,7 @@ app = FastAPI(title="Drainwise AI | Historical pilot")
 app.include_router(router)
 app.include_router(accounts.router)
 app.include_router(inspections.router)
+app.include_router(scenarios.router)
 
 
 @app.middleware("http")
