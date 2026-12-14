@@ -161,3 +161,7 @@ section p{margin-bottom:10px}
 .savedRuns table th:first-child{width:44%}
 .savedRuns .line{flex-wrap:wrap;gap:10px}
 .savedRuns button:disabled{opacity:.55}
+.rainStatus{margin:12px 0;padding:12px 15px;border-radius:8px;border-left:5px solid #397480;color:#173f48;background:#e8f4f6;font-size:.92rem;line-height:1.5;overflow-wrap:anywhere}
+.rainStatus.at-limit{background:#fff3d0;color:#664100;border-color:#bf7600}
+.rainStatus.exceeded{background:#ffede6;color:#802e12;border-color:#bf4621}
+.rainStatus span{font-size:.8rem;color:inherit}

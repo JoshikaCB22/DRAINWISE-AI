@@ -394,3 +394,11 @@ In **Simulation → Scenario history**, officers and administrators can name and
 Choose a saved baseline and compare it with the current sliders or another saved run. The table recalculates available capacity and excess volume using the current simulator. The difference compares the right-hand column with the baseline. Changing multiple inputs at once cannot isolate the effect of a single intervention.
 
 **Load baseline** replaces current simulation settings and updates street screening and optimization. Budget, reduction target and synthetic playground settings remain separate. **Delete baseline** asks for confirmation and removes only the selected saved copy.
+
+### Simulated rainfall alerts
+
+Simulation, map street screening and Optimization show the same example drain status. The banner updates when a slider changes or a saved scenario loads. It clears automatically when inflow falls to or below available capacity. At equality the panel shows the drain is at capacity.
+
+The capacity limit in mm/h equals available capacity in m³/s multiplied by 360 and divided by contributing hectares and the runoff fraction. With default settings, the limit is 43.2 mm/h. The first whole slider value above it is 44 mm/h. Zero runoff disables the threshold. Duration changes excess volume without changing the limit.
+
+The banner is an in-app simulation aid. It uses no live weather, sends no external notifications and cannot establish flood conditions for a mapped street.

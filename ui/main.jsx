@@ -1,3 +1,4 @@
+import RainfallStatus from './RainfallStatus'
 import ScenarioHistory from './ScenarioHistory'
 import Playground from './Playground'
 import SyntheticDemo from './SyntheticDemo'
@@ -127,6 +128,7 @@ function Atlas({data,v,set,onRoad,focus}){
   {mode==='terrain'?<label><input type="checkbox" checked={low} onChange={()=>toggle(!low)}/> Highlight relative lows</label>:<div className="screenPanel">
    <label>Scenario · {v.intensity} mm/h × {v.duration} min · {Number(depth.toFixed(2))} mm
    <input type="range" min="0" max="300" aria-label="Map rainfall intensity" value={v.intensity} onChange={e=>set({...v,intensity:+e.target.value})}/></label>
+   <RainfallStatus v={v}/>
    <small>Review first = at least 50 mm of rain, a surface at least 2 m below nearby samples and no mapped channel within 250 m. Illustrative filters only. Colours do not predict flooding.</small>
   </div>}
   <div className="radarControls">
@@ -221,6 +223,7 @@ function Dashboard({area,user,page,go,target}){
  <section hidden={page!=='Optimization'} className="optPage">
   <div className="line"><b>{v.intensity} mm/h · {v.duration} min · {v.blockage}% blockage · {v.capacity} m³/s</b>
   <button className="jump" onClick={()=>go('Simulation')}>Edit simulation</button></div>
+  <RainfallStatus v={v}/>
   <Planner scenario={v}/></section>
  {page==='Reports'&&<Report area={area} map={map} v={v} get={get}/>}</>}
  {(overview||page==='Map')&&<footer>Historical rainfall uses one shared ERA5 grid cell. Changing the hour affects rainfall only. Relative elevation includes buildings and trees. Channel proximity cannot establish drainage capacity.</footer>}

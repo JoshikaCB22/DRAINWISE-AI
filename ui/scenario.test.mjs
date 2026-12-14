@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initial,simulate} from './scenario.mjs'
+import {initial,simulate,rainfallStatus} from './scenario.mjs'
 const run=overrides=>simulate({...initial,...overrides})
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8)
 
@@ -23,4 +23,30 @@ test('duration scales volume only',()=>{
 test('clearing a small drain can leave excess',()=>close(run({capacity:.1}).clearVolume,90))
 test('invalid inputs rejected',()=>{
  for(const v of [{runoff:NaN},{area:0},{capacity:-1},{blockage:101}])assert.throws(()=>run(v),RangeError)
+})
+
+const status=changes=>rainfallStatus({...initial,...changes})
+test('alerts clear below capacity and equality is not overload',()=>{
+ close(status({}).limit,43.2)
+ assert.equal(status({}).first,44)
+ assert.equal(status({intensity:44}).state,'exceeded')
+ assert.equal(status({intensity:43}).state,'below')
+ assert.equal(status({intensity:72,blockage:0}).state,'at-limit')
+ assert.equal(status({blockage:0}).first,73)
+ assert.deepEqual(status({duration:360}),status({}))
+})
+test('zero runoff, unavailable capacity and slider limits',()=>{
+ assert.deepEqual(status({runoff:0,capacity:0}),{state:'no-runoff',limit:null,first:null})
+ assert.equal(status({blockage:100}).first,1)
+ assert.equal(status({blockage:100,intensity:0}).state,'at-limit')
+ assert.equal(status({capacity:0}).state,'exceeded')
+ assert.equal(status({capacity:5}).first,null)
+ assert.equal(status({capacity:1,area:1.2,runoff:100,blockage:0}).first,null)
+})
+test('first alert matches direct simulation across different catchments',()=>{
+ for(const area of [.1,1,3.4,20])for(const runoff of [1,75,100])for(const blockage of [0,40,90,100]){
+  const v={area,runoff,blockage}
+  const first=Array.from({length:301},(_,i)=>i).find(intensity=>run({...v,intensity}).overload>0)
+  assert.equal(status(v).first,first??null)
+ }
 })

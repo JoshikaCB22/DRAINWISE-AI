@@ -1,3 +1,4 @@
+import RainfallStatus from './RainfallStatus'
 import React from 'react'
 import {controls,initial,simulate} from './scenario.mjs'
 
@@ -11,6 +12,7 @@ export default function Scenario({v,set}){
   <div className="line"><h2>What if it rains?</h2>
    <button onClick={()=>set(initial)}>Reset example</button></div>
   <p>Explore one hypothetical drain. Intensity and duration also update the street screening map. Other settings apply only to this example drain.</p>
+  <RainfallStatus v={v}/>
   <div className="simulation">
    <div className="controls">{controls.map(([key,label,unit,min,max,step])=>
     <label key={key}><span>{label}</span><b>{v[key]} {unit}</b>

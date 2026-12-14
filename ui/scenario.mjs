@@ -22,3 +22,17 @@ export function simulate(values){
  return {inflow,available,overload:excess(available),volume:excess(available)*seconds,
          clearVolume:excess(capacity)*seconds,depth:intensity*duration/60}
 }
+
+// Capacity is a rate limit. Duration changes excess volume only.
+export function rainfallStatus(values){
+ const {available,inflow,overload}=simulate(values)
+ if(values.runoff===0)return {state:'no-runoff',limit:null,first:null}
+ const limit=available*360/(values.area*(values.runoff/100))
+ const state=overload>0?'exceeded':Math.abs(inflow-available)<1e-12?'at-limit':'below'
+ // Check the integer boundary with the simulator's own floating-point tolerance.
+ const candidate=Math.round(limit)
+ const max=controls[0][4]
+ const first=candidate>max?null:
+  simulate({...values,intensity:candidate}).overload>0?candidate:candidate===max?null:candidate+1
+ return {state,limit,first}
+}
