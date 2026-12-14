@@ -1,3 +1,4 @@
+import {downloadPlan} from './planReport.mjs'
 import React,{useEffect,useState} from 'react'
 
 const money=n=>'₹'+n.toLocaleString('en-IN')
@@ -40,7 +41,7 @@ export default function Planner({scenario}){
     <div className="choice"><b>{best.name} · {money(best.cost)}</b> · Excess runoff changes from {volume(data.options[0].volume)} to {volume(best.volume)} m³. Budget left {money(+budget-best.cost)}.</div>:
     <div className="warning">{data.minimum==null?'No option can reach this target, even with a larger budget.':
     'Minimum cost '+money(data.minimum)+'. Budget shortfall '+money(data.minimum-budget)+'.'}</div>}</div>
-  {valid&&data&&<Comparison data={data} budget={+budget} target={target} preview={preview} compare={compare}/>}
+  {valid&&data&&<Comparison scenario={scenario} data={data} budget={+budget} target={target} preview={preview} compare={compare}/>}
   {valid&&data&&<table><thead><tr><th>Option</th><th>Cost</th><th>Excess m³</th><th>Result</th></tr></thead>
    <tbody>{data.options.map((p,i)=><tr key={p.name} className={i===data.selected?'chosen':''}>
     <td>{p.name}</td><td>{money(p.cost)}</td><td>{volume(p.volume)}</td>
@@ -50,7 +51,7 @@ export default function Planner({scenario}){
  </div>
 }
 
-function Comparison({data,budget,target,preview,compare}){
+function Comparison({scenario,data,budget,target,preview,compare}){
  const before=data.options[0]
  const automatic=data.selected>0?data.selected:1
  const after=data.options[preview===''?automatic:Number(preview)]
@@ -59,6 +60,10 @@ function Comparison({data,budget,target,preview,compare}){
  const difference=budget-after.cost
  return <section className="impact" aria-label="Before and after drainage improvements">
   <h3>Before and after</h3>
+  <div className="line" style={{flexWrap:"wrap",gap:8,marginBottom:16}}>
+   {["html","csv"].map(format=><button className="jump" key={format} onClick={()=>downloadPlan(format,{...scenario,budget,target},data,after)}>
+    {format==="html"?"Download printable report":"Download CSV"}</button>)}
+  </div>
   <label>Preview an intervention
    <select value={preview} onChange={e=>compare(e.target.value)}>
     <option value="">Automatic · {data.options[automatic].name}</option>

@@ -380,3 +380,9 @@ Each model shows a signed breakdown of the change from your pinned baseline. Rig
 Open **Optimization → Before and after**. The first card shows the unchanged drain. The second previews cleaning, desilting, a capacity upgrade or a combined option. Automatic mode follows the optimizer when it selects an improvement and previews cleaning otherwise. Selecting a preview leaves the budget, reduction target and lowest-cost decision unchanged.
 
 Both cards use the same storm, runoff fraction and contributing area. The bars show excess volume relative to the original drain. In the default example, cleaning reduces blockage from 40% to 20% and simulated excess runoff from 126 to 18 m³. When the baseline has no excess, a percentage reduction is undefined. Costs and effects are illustrative. This calculation cannot establish actual flood depth or safety.
+
+### Download an intervention report
+
+In **Optimization → Before and after**, choose a preview and select **Download printable report** for a standalone HTML file or **Download CSV** for a spreadsheet. Open the HTML file in a browser to print or save as PDF. The downloads use the completed calculation for the current inputs. Changing the budget or target temporarily hides the controls while the planner recalculates.
+
+The report distinguishes the preview from the optimizer’s recommendation, lists all six options and records the scenario, target, budget and UTC export time. If no option qualifies, it explains whether funding or the target is the constraint. A blank reduction percentage means the original drain had no simulated excess. These hypothetical estimates require field validation.
