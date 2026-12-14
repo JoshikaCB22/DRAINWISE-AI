@@ -18,6 +18,6 @@ class NativeStartup(unittest.TestCase):
     @patch("dashboard.shutil.which", return_value="npm")
     @patch("dashboard.prepare_data")
     def test_preserve_existing_features(self, data, which, run):
-        with patch("dashboard.Path.exists", return_value=True):
+        with patch("dashboard.Path.exists", return_value=True), patch("dashboard.Path.glob", return_value=[]):
             dashboard.prepare()
         run.assert_called_once_with(["npm","run","build"],check=True)

@@ -17,6 +17,16 @@ class Planning(unittest.TestCase):
         self.assertEqual([x["volume"] for x in p["options"][:3]], [126, 18, 0])
         self.assertEqual(p["options"][p["selected"]]["cost"], 5000)
 
+    def test_comparison(self):
+        options = self.plan()["options"]
+        self.assertEqual([p["blockage"] for p in options], [40,20,4,40,20,4])
+        self.assertEqual([p["available"] for p in options], [.09,.12,.144,.15,.2,.24])
+        for p in options:
+            self.assertAlmostEqual(p["volume"], max(0, .125-p["available"])*3600)
+        zero = self.plan(intensity=0)["options"]
+        self.assertTrue(all(p["volume"]==0 for p in zero))
+        self.assertEqual(self.plan(capacity=5,blockage=0)["options"][-1]["available"],5.1)
+
     def test_no_action(self):
         for v in [dict(intensity=0),dict(target=0),dict(blockage=0)]:
             self.assertEqual(self.plan(**v)["selected"], 0)

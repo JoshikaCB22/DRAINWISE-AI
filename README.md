@@ -374,3 +374,9 @@ The browser selects exact precomputed scores from 756 input combinations. Both e
 With the optional ML dependencies installed, run `python playground.py` and `npm run build` to regenerate the playground. If the synthetic training data changes, regenerate the replay as well.
 
 Each model shows a signed breakdown of the change from your pinned baseline. Rightward bars raise the score and leftward bars lower it. The dashboard computes baseline Shapley values by averaging each control's marginal change over all six slider orders. Rainfall groups the linked one-, three- and six-hour totals. The three contributions sum to the model score difference in percentage points before rounding. Pinning a new baseline returns all contributions to zero. These explanations describe synthetic model behavior only.
+
+### Compare drainage improvements
+
+Open **Optimization → Before and after**. The first card shows the unchanged drain. The second previews cleaning, desilting, a capacity upgrade or a combined option. Automatic mode follows the optimizer when it selects an improvement and previews cleaning otherwise. Selecting a preview leaves the budget, reduction target and lowest-cost decision unchanged.
+
+Both cards use the same storm, runoff fraction and contributing area. The bars show excess volume relative to the original drain. In the default example, cleaning reduces blockage from 40% to 20% and simulated excess runoff from 126 to 18 m³. When the baseline has no excess, a percentage reduction is undefined. Costs and effects are illustrative. This calculation cannot establish actual flood depth or safety.

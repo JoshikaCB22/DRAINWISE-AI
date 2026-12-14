@@ -33,6 +33,7 @@ def optimize(s):
                 actions.append("Capacity upgrade")
             options.append(dict(name=" + ".join(actions) or "No intervention",
                                 cost=cost+40000*upgrade, volume=float(excess/6),
+                                blockage=float(D(remaining)*s.blockage), available=float(available),
                                 meets=excess*100 <= baseline*(100-s.target)))
 
     model = cp_model.CpModel()

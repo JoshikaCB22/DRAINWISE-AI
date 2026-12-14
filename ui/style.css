@@ -143,3 +143,14 @@ section p{margin-bottom:10px}
 .driverTrack{position:relative;height:8px;background:#d6e4e8;border-radius:4px}
 .driverTrack:after{content:"";position:absolute;left:50%;top:-2px;height:12px;width:1px;background:#344e5b}
 .driverTrack span{position:absolute;height:100%;border-radius:3px}
+.impact{margin:20px 0;padding:clamp(12px,2vw,24px);border:1px solid #c9dadd;border-radius:16px;background:white;color:#143940;overflow-wrap:anywhere}
+.impact h3{margin:0 0 14px}
+.impact select{display:block;width:100%;max-width:32rem;margin-top:6px;padding:10px;font:inherit;color:inherit;border:1px solid #92b6ba;border-radius:8px;background:white}
+.impactPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:18px 0}
+.impactPair>div{padding:16px;border-radius:12px;background:#fff5e5;line-height:1.6}
+.impactPair>div+div{background:#e5f6f2}
+.impactPair strong{display:block;font-size:clamp(1.25rem,3vw,2rem);font-variant-numeric:tabular-nums}
+.impactTrack{border-radius:8px;background:#ffffffcf;height:12px;margin:12px 0;overflow:hidden}
+.impactTrack>div{background:#bc5d16;height:100%}
+.impactPair>div+div .impactTrack>div{background:#08766a}
+@media(max-width:620px){.impactPair{grid-template-columns:1fr}}
