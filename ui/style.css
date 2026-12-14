@@ -138,3 +138,8 @@ section p{margin-bottom:10px}
 .playGrid label b{color:#096d64;white-space:nowrap}
 .playGrid input{display:block;width:100%;margin:6px 0;accent-color:#096d64}
 .playground summary{cursor:pointer}
+.drivers{margin-top:12px;border-top:1px solid #b5cbd2;padding-top:10px;font-size:.86rem}
+.driverLabel{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.driverTrack{position:relative;height:8px;background:#d6e4e8;border-radius:4px}
+.driverTrack:after{content:"";position:absolute;left:50%;top:-2px;height:12px;width:1px;background:#344e5b}
+.driverTrack span{position:absolute;height:100%;border-radius:3px}
