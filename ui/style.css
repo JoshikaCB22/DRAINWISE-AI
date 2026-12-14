@@ -165,3 +165,4 @@ section p{margin-bottom:10px}
 .rainStatus.at-limit{background:#fff3d0;color:#664100;border-color:#bf7600}
 .rainStatus.exceeded{background:#ffede6;color:#802e12;border-color:#bf4621}
 .rainStatus span{font-size:.8rem;color:inherit}
+.weatherExcess{display:block;color:#943409;font-size:.8rem;overflow-wrap:anywhere}

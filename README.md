@@ -35,7 +35,7 @@ At first launch the terminal prompts twice for a private 12–256 character pass
 
 Open http://127.0.0.1:8000 for the dashboard or /docs for the API. First launch downloads npm dependencies, three OSM extracts, the elevation tile and four ERA5 windows. Rerun after an interrupted download. Existing generated inputs are reused. After updating an extract manually, rerun terrain.py and drainage.py. Run npm ci after changing JS dependencies.
 
-Switch areas, select a mapped feature and explore rainfall by event and hour. Map geometry is a fixed snapshot. The weather forecast is separate from flood screening. Run python -m unittest for tests.
+Switch areas, select a mapped feature and explore rainfall by event and hour. Map geometry is a fixed snapshot. The weather card compares model precipitation with the example drain independently of street screening. Run python -m unittest for tests.
 
 ## Earlier lightweight atlas
 
@@ -402,3 +402,9 @@ Simulation, map street screening and Optimization show the same example drain st
 The capacity limit in mm/h equals available capacity in m³/s multiplied by 360 and divided by contributing hectares and the runoff fraction. With default settings, the limit is 43.2 mm/h. The first whole slider value above it is 44 mm/h. Zero runoff disables the threshold. Duration changes excess volume without changing the limit.
 
 The banner is an in-app simulation aid. It uses no live weather, sends no external notifications and cannot establish flood conditions for a mapped street.
+
+### Weather-based capacity screening
+
+On **Overview**, the weather card compares each precipitation interval with the example drain. The latest 15-minute total is multiplied by four to get the average rate in mm/h. Simulated excess uses only 900 seconds. Hourly forecasts are screened separately, including the hour in progress. Never add overlapping intervals together. Above-limit forecast cells and the first affected hour use IST.
+
+Change capacity, blockage, contributing area or runoff in Simulation and return to Overview to check a different hypothetical drain. The live feed leaves manual intensity and duration unchanged. The card pauses screening during refresh or failure and rechecks when the tab becomes visible. These in-app indicators use regional model estimates and cannot establish flooding at any street. They do not send external alerts.

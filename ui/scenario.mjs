@@ -14,7 +14,10 @@ export function simulate(values){
   const x=values[key]
   if(!Number.isFinite(x)||x<min||x>max)throw new RangeError(key)
  }
- const {intensity,duration,capacity,blockage,area,runoff}=values
+ return balance(values,values.intensity,values.duration)
+}
+
+function balance({capacity,blockage,area,runoff},intensity,duration){
  const inflow=intensity*area*(runoff/100)/360
  const available=capacity*(100-blockage)/100
  const excess=flow=>Math.abs(inflow-flow)<1e-12?0:Math.max(0,inflow-flow)
@@ -35,4 +38,18 @@ export function rainfallStatus(values){
  const first=candidate>max?null:
   simulate({...values,intensity:candidate}).overload>0?candidate:candidate===max?null:candidate+1
  return {state,limit,first}
+}
+
+// Regional interval totals are independent of the hypothetical intensity slider.
+export function weatherScreen(values,data){
+ const {limit}=rainfallStatus(values)
+ function interval(mm,minutes){
+  if(!Number.isFinite(mm)||mm<0)throw new RangeError('Invalid precipitation')
+  const rate=mm*(60/minutes)
+  const {overload,volume}=balance(values,rate,minutes)
+  return {rate,volume,exceeded:overload>0}
+ }
+ if(data.hours.length!==6)throw new RangeError('Incomplete forecast')
+ const hours=data.hours.map(h=>interval(h.mm,60))
+ return {limit,current:interval(data.mm,15),hours,first:hours.findIndex(h=>h.exceeded)}
 }

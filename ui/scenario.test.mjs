@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {initial,simulate,rainfallStatus} from './scenario.mjs'
+import {initial,simulate,rainfallStatus,weatherScreen} from './scenario.mjs'
 const run=overrides=>simulate({...initial,...overrides})
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-8)
 
@@ -49,4 +49,23 @@ test('first alert matches direct simulation across different catchments',()=>{
   const first=Array.from({length:301},(_,i)=>i).find(intensity=>run({...v,intensity}).overload>0)
   assert.equal(status(v).first,first??null)
  }
+})
+
+const feed=(mm,hours=[0,0,0,0,0,0])=>({mm,hours:hours.map(mm=>({mm}))})
+test('weather uses independent 15-minute and hourly intervals',()=>{
+ const data=feed(15,[43.2,44,0,0,55,0])
+ const result=weatherScreen(initial,data)
+ assert.equal(result.current.rate,60)
+ close(result.current.volume,31.5)
+ assert.equal(result.first,1)
+ assert.deepEqual(result.hours.map(h=>h.exceeded),[false,true,false,false,true,false])
+ assert.deepEqual(weatherScreen({...initial,intensity:0,duration:5},data),result)
+ assert.equal(weatherScreen(initial,feed(10.8)).current.exceeded,false)
+})
+test('no slider clipping, false dry defaults or zero-runoff warnings',()=>{
+ assert.equal(weatherScreen(initial,feed(100)).current.rate,400)
+ assert.equal(weatherScreen({...initial,runoff:0},feed(100)).current.exceeded,false)
+ assert.equal(weatherScreen({...initial,blockage:100},feed(0)).first,-1)
+ for(const data of [feed(null),feed(1,[]),feed(2,[0,1,2,3,4,-1])])
+  assert.throws(()=>weatherScreen(initial,data),RangeError)
 })
