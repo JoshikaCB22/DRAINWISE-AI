@@ -408,3 +408,9 @@ The banner is an in-app simulation aid. It uses no live weather, sends no extern
 On **Overview**, the weather card compares each precipitation interval with the example drain. The latest 15-minute total is multiplied by four to get the average rate in mm/h. Simulated excess uses only 900 seconds. Hourly forecasts are screened separately, including the hour in progress. Never add overlapping intervals together. Above-limit forecast cells and the first affected hour use IST.
 
 Change capacity, blockage, contributing area or runoff in Simulation and return to Overview to check a different hypothetical drain. The live feed leaves manual intensity and duration unchanged. The card pauses screening during refresh or failure and rechecks when the tab becomes visible. These in-app indicators use regional model estimates and cannot establish flooding at any street. They do not send external alerts.
+
+### Six-hour forecast chart
+
+In **Overview → Model precipitation**, select an hourly bar with a click, tap or keyboard to see its end date and time in IST, average rain rate and simulated excess volume. The first hour includes the hour in progress. The separate 15-minute estimate is excluded from the bars.
+
+The dashed line shows the example drain's rainfall limit. Orange bars labelled **Above limit** use the same overload calculation as the weather alert. Teal bars show the other hours. With zero runoff there is no finite rainfall limit, so the line is hidden. On refresh, the chart selects the first overloaded hour or the rainiest hour if none exceed capacity. The chart is hidden while weather data is unavailable.

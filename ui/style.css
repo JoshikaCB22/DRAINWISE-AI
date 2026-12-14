@@ -38,13 +38,8 @@ section p,footer,label{font-size:14px}
 section p{margin-bottom:10px}
 .warning{background:#fff0cc;color:#704607;padding:12px;border-radius:8px}
 @media(max-width:850px){main{grid-template-columns:1fr}.stats{grid-template-columns:1fr 1fr;gap:8px}.stats div,section{padding:13px}.map{height:310px}.title select{width:100%}header span{font-size:9px}.stats{font-size:13px}strong{font-size:22px}}
-.weatherGrid{display:grid;grid-template-columns:2fr repeat(6,1fr);margin:12px 0;gap:8px}
-.weatherGrid div{background:#eff5f7;padding:10px;border-radius:8px}
-.weatherGrid div:first-child{background:#d6f4ed}
-.weatherGrid strong{font-size:19px}
 .weather p{margin:10px 0 0}
 .weather button{border:1px solid #09766d;color:#09766d;background:white;cursor:pointer;padding:6px;border-radius:6px}
-@media(max-width:760px){.weatherGrid{grid-template-columns:repeat(3,1fr)}.weatherGrid div:first-child{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}}
 .scenario{margin-bottom:20px}
 .scenario button{background:white;border:1px solid #b4ccce;border-radius:8px;color:#085f59;padding:9px 15px;font-weight:600;cursor:pointer}
 .scenario p{margin:10px 0}
@@ -166,3 +161,20 @@ section p{margin-bottom:10px}
 .rainStatus.exceeded{background:#ffede6;color:#802e12;border-color:#bf4621}
 .rainStatus span{font-size:.8rem;color:inherit}
 .weatherExcess{display:block;color:#943409;font-size:.8rem;overflow-wrap:anywhere}
+.rainChart{margin:20px 0 12px;color:#173f48;font-variant-numeric:tabular-nums}
+.rainChart figcaption{font-weight:700}
+.rainKey{display:flex;gap:8px 16px;flex-wrap:wrap;margin:10px 0;font-size:.85rem}
+.rainKey span:before{content:"";display:inline-block;width:12px;height:10px;background:#087973;margin-right:6px;border-radius:2px}
+.rainKey span:nth-child(2):before,.rainPlot button.over i{background:#c24a19}
+.rainKey span:nth-child(3):before{width:22px;height:3px;border-top:2px dashed #283d59;background:none}
+.rainPlot{position:relative;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));--height:150px;--label:32px}
+.rainPlot button{display:grid;grid-template-rows:var(--label) var(--height) 26px auto;align-items:center;padding:0;border:0;background:none;color:inherit;font:inherit;font-size:clamp(11px,2.8vw,14px);overflow-wrap:anywhere}
+.rainPlot button:hover,.rainPlot button[aria-pressed=true]{background:#e8f4f6;box-shadow:inset 0 -3px #226165}
+.rainColumn,.rainGuide{display:block;position:relative;height:var(--height)}
+.rainColumn{background:repeating-linear-gradient(to top,#77949c38 0 1px,transparent 1px 25%)}
+.rainColumn i{display:block;position:absolute;bottom:0;left:24%;width:52%;background:#087973;border-radius:5px 5px 0 0}
+.rainGuide{position:absolute;top:var(--label);width:100%;pointer-events:none}
+.rainGuide i{position:absolute;left:0;right:0;border-top:2px dashed #283d59;box-shadow:0 1px white}
+.rainPlot .weatherExcess{font-size:inherit;padding:0 1px 7px}
+.rainDetail{background:#e8f4f6;padding:12px;border-radius:6px;margin-top:8px}
+.weather .rainPlot button strong{font-size:clamp(12px,3.2vw,17px);line-height:1.1}
