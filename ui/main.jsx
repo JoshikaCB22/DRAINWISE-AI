@@ -1,3 +1,4 @@
+import Playground from './Playground'
 import SyntheticDemo from './SyntheticDemo'
 import Notifications,{useNotices} from './Notifications'
 import Orders from './Orders'
@@ -215,7 +216,7 @@ function Dashboard({area,user,page,go,target}){
  <div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>
  {!field&&<>
  <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/>
- <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button><SyntheticDemo/></div>
+ <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button><Playground/><SyntheticDemo/></div>
  <section hidden={page!=='Optimization'} className="optPage">
   <div className="line"><b>{v.intensity} mm/h · {v.duration} min · {v.blockage}% blockage · {v.capacity} m³/s</b>
   <button className="jump" onClick={()=>go('Simulation')}>Edit simulation</button></div>

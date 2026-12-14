@@ -364,3 +364,11 @@ The bundled replay works without optional ML packages. To regenerate it from the
     npm run build
 
 The generator uses a fixed seed and an invented rule with random noise. Two fictional storms supply 320 training examples. A third uses distinct fictional road IDs. The script runs the same split and evaluation functions as the retrospective pipeline and writes only `ui/synthetic.json`. It never reads observation records or writes verified labels. Pilot area and simulation controls do not change this replay. Its metrics cannot establish field accuracy.
+
+### Interactive synthetic playground
+
+In **Simulation → Prediction playground**, move the last-hour rain, relative height and channel density sliders. Use **Use current settings as baseline** to compare changes in percentage points. Reset restores all three values and the baseline. The controls operate independently of the physical simulation and the real pilot.
+
+The browser selects exact precomputed scores from 756 input combinations. Both estimators use the same 320 fictional training examples and median imputation as the replay. Rain in the preceding five hours stays fixed at 45 mm, including 25 mm in the preceding two. The details panel lists the remaining fixed values. A score change cannot establish the effect of a real drainage intervention.
+
+With the optional ML dependencies installed, run `python playground.py` and `npm run build` to regenerate the playground. If the synthetic training data changes, regenerate the replay as well.

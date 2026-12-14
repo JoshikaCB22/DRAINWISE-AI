@@ -97,17 +97,29 @@ def split(records, holdout_area=None):
     return train, test
 
 
-def evaluate(train, test, synthetic=False):
+def fit_models(train):
     import numpy as np
-    import shap
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.impute import SimpleImputer
-    from sklearn.metrics import average_precision_score, brier_score_loss, precision_score, recall_score
-    from sklearn.metrics import auc, f1_score, precision_recall_curve, roc_auc_score
     from xgboost import XGBClassifier
 
     impute = SimpleImputer(strategy="median", keep_empty_features=True)
     x = impute.fit_transform(np.array([r["x"] for r in train], dtype=float))
+    y = np.array([r["y"] for r in train])
+    models = {"random_forest": RandomForestClassifier(n_estimators=80, random_state=42, n_jobs=1),
+              "xgboost": XGBClassifier(n_estimators=80, max_depth=3, random_state=42, n_jobs=1)}
+    for model in models.values():
+        model.fit(x, y)
+    return impute, models
+
+
+def evaluate(train, test, synthetic=False):
+    import numpy as np
+    import shap
+    from sklearn.metrics import average_precision_score, brier_score_loss, precision_score, recall_score
+    from sklearn.metrics import auc, f1_score, precision_recall_curve, roc_auc_score
+
+    impute, models = fit_models(train)
     xt = impute.transform(np.array([r["x"] for r in test], dtype=float))
     y, yt = [np.array([r["y"] for r in rows]) for rows in (train, test)]
 
@@ -130,10 +142,7 @@ def evaluate(train, test, synthetic=False):
     report = dict(mode="SYNTHETIC TEST ONLY" if synthetic else "RETROSPECTIVE ONLY",
                   training_rows=len(train), test_rows=len(test), held_event=test[0]["event"],
                   training_prevalence_baseline=metrics(np.full(len(yt), y.mean())))
-    models = {"random_forest": RandomForestClassifier(n_estimators=80, random_state=42, n_jobs=1),
-              "xgboost": XGBClassifier(n_estimators=80, max_depth=3, random_state=42, n_jobs=1)}
     for name, model in models.items():
-        model.fit(x, y)
         prob = model.predict_proba(xt)[:, 1]
         explanation = shap.TreeExplainer(model)(xt)
         values = explanation.values

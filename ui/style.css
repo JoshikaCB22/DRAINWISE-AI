@@ -132,3 +132,9 @@ section p{margin-bottom:10px}
 .demo .line{flex-wrap:wrap;gap:8px}
 .demo table{table-layout:fixed}
 .demo th:first-child{width:34%}
+.playground{margin:20px 0;overflow-wrap:anywhere}
+.playGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:20px}
+.playGrid label{display:block;margin:12px 0}
+.playGrid label b{color:#096d64;white-space:nowrap}
+.playGrid input{display:block;width:100%;margin:6px 0;accent-color:#096d64}
+.playground summary{cursor:pointer}
