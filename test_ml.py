@@ -35,6 +35,15 @@ class Evidence(unittest.TestCase):
     def test_previous_hour_only(self):
         self.assertEqual(self.read(self.row)[0]["x"][:3], [1, 2, 3])
 
+    def test_segment_identity_survives_feature_masking(self):
+        for year, edge, missing in [(2001,0,0), (2023,1,0), (2023,0,1), (2023,0,0)]:
+            with self.subTest(year=year, edge=edge, missing=missing):
+                self.db.execute("UPDATE streets SET edge_window=?, channels_missing=?", (edge, missing))
+                if year == 2023:
+                    self.db.executescript("""UPDATE periods SET start_day=replace(start_day,'2001','2023'), end_day=replace(end_day,'2001','2023');
+                    UPDATE rainfall SET end_utc=replace(end_utc,'2001','2023'), end_ist=replace(end_ist,'2001','2023');""")
+                self.assertEqual(self.read(self.row.replace("2001", str(year)))[0]["id"], "x")
+
     def test_cover_year(self):
         self.db.execute("UPDATE streets SET built_up_pct=75, water_distance_m=42, edge_window=1")
         self.assertEqual(self.read(self.row)[0]["x"][-2:], [None,None])

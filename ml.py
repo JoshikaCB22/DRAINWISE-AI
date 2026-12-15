@@ -58,12 +58,12 @@ def examples(db, stream):
         if any(v is None or not math.isfinite(v) for v in values[:3]):
             raise ValueError(f"Incomplete prior rainfall at row {line}")
         if match["edge_window"] or match["channels_missing"]:
-            for key in ("channel_distance_m", "density_km_km2"):
-                values[FEATURES.index(key)] = None
+            for feature in ("channel_distance_m", "density_km_km2"):
+                values[FEATURES.index(feature)] = None
         if stamp.year <= 2021:
-            for key in ("built_up_pct", "water_distance_m"):
-                values[FEATURES.index(key)] = None
-        records.append(dict(id=key[0], area=match["area"], way=match["osm_way"], time=stamp.isoformat(),
+            for feature in ("built_up_pct", "water_distance_m"):
+                values[FEATURES.index(feature)] = None
+        records.append(dict(id=row["segment_id"], area=match["area"], way=match["osm_way"], time=stamp.isoformat(),
                             event=match["storm"], x=values, y=int(row["outcome"] == "flooded")))
     return records
 
