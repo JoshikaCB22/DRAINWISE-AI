@@ -13,6 +13,7 @@ import {Sidebar} from './Shell'
 import Planner from './Planner'
 import {summary as summarize} from './report.mjs'
 import Field from './Field'
+import Quality from './Quality'
 import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
 import {ProfilePanel,useProfiles} from './DrainProfiles'
@@ -254,12 +255,13 @@ function App({user,logout}){
  const feed=useNotices(user.role!=='investigator',page)
  const go=(p,id=null)=>{point(id);navigate(p);window.scrollTo(0,0)}
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
- const titles={Notifications:"Notifications",Inspections:'Road inspections',Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
+ const titles={'Data quality':'Data quality',Notifications:"Notifications",Inspections:'Road inspections',Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
  return <div className="workspace">
   <Sidebar unread={feed.unread.length} user={user} role={roles[user.role]} page={page} go={go} logout={logout}/>
   <article>
    <div className="line title"><div><small>{roles[user.role]} / Chennai</small><h1>{titles[page]}</h1></div>
-   {page!=='Administration'&&page!=='Notifications'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
+   {page!=='Administration'&&page!=='Notifications'&&page!=='Data quality'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
+   {page==='Data quality'&&user.role!=='investigator'&&<Quality go={go}/>}
    {page==='Administration'&&user.role==='admin'&&<Management user={user}/>}
    {page==='Notifications'&&user.role!=='investigator'&&<Notifications feed={feed} open={id=>go('Inspections',id)}/>}
    {error||(profile.status==='loading'?<p>Loading drainage profiles…</p>:profile.status==='error'?

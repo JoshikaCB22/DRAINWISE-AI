@@ -364,6 +364,12 @@ def readiness(rows, periods=None):
                 exclusions=Counter(r["eligibility"] for r in approved if not r["eligible"]))
 
 
+@router.get("/quality")
+def quality(user=Depends(accounts.staff)):
+    rows, periods = load_records(user)
+    return readiness(rows, periods)
+
+
 @router.get("/review-queue")
 def review_queue(user=Depends(accounts.staff)):
     rows, periods = load_records(user)

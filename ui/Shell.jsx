@@ -6,6 +6,7 @@ const paths={
  Notifications:'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20h4',
  Inspections:'M4 4h16v16H4z M8 12l3 3 6-7',
  Observations:'M8 5H5v16h14V5h-3 M8 3h8v4H8z M8 12h8 M8 16h5',
+ 'Data quality':'M4 3h16v18H4z M8 8h8 M8 12h3 M8 16h2 M13 15l2 2 3-4',
  Simulation:'M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z',
  Optimization:'M3 19l6-7 4 3 8-10 M14 5h7v7',
  Reports:'M4 20h16 M6 16V9m6 7V4m6 12v-5',

@@ -114,8 +114,11 @@ class EvidenceRegister(unittest.TestCase):
         url = BASE+"/review-queue"
         as_user(self,"field","investigator")
         self.assertEqual(self.client.get(url).status_code,403)
+        self.assertEqual(self.client.get(BASE+"/quality").status_code, 403)
         as_user(self,"staff","officer")
         report = self.client.get(url).json()["readiness"]
+        self.assertEqual(self.client.get(BASE+"/quality").json(), report)
+        self.assertNotIn("rows", report)
         self.assertEqual(report["pending"],1)
         self.assertFalse(report["ready"])
         self.assertEqual(report["eligible"],0)
