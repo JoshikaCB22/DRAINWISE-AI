@@ -178,3 +178,11 @@ section p{margin-bottom:10px}
 .rainPlot .weatherExcess{font-size:inherit;padding:0 1px 7px}
 .rainDetail{background:#e8f4f6;padding:12px;border-radius:6px;margin-top:8px}
 .weather .rainPlot button strong{font-size:clamp(12px,3.2vw,17px);line-height:1.1}
+.areaWeather{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-top:16px}
+.pilotForecast{display:flex;flex-direction:column;gap:7px;padding:15px;border:1px solid #bed4d9;border-radius:12px;font-size:.92rem;overflow-wrap:anywhere}
+.pilotForecast.selected{background:#ecf8f6;border-color:#08766a}
+.pilotForecast h3,.pilotDetail h3{margin:0 0 5px}
+.pilotForecast button{margin-top:auto}
+.pilotForecast button[aria-pressed=true]{background:#08695e;color:white}
+.pilotDetail{order:1;grid-column:1/-1;min-width:0;margin-top:8px}
+@media(max-width:800px){.areaWeather{grid-template-columns:1fr}}

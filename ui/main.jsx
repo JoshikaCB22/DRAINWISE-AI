@@ -178,7 +178,7 @@ function Rain({event}){
  </>
 }
 
-function Dashboard({area,user,page,go,target}){
+function Dashboard({area,areas,user,page,go,target}){
  const [road,setRoad]=useState(null)
  const [focus,locate]=useState(null)
  const [v,setScenario]=useState(initial)
@@ -215,7 +215,7 @@ function Dashboard({area,user,page,go,target}){
   </div>
  </main>
  {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
- {overview&&<Weather area={area} v={v}/>}
+ {overview&&<Weather areas={areas} area={area} v={v}/>}
  <div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>
  {!field&&<>
  <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><ScenarioHistory v={v} set={setScenario}/>
@@ -245,7 +245,7 @@ function App({user,logout}){
    {page!=='Administration'&&page!=='Notifications'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
    {page==='Administration'&&user.role==='admin'&&<Management user={user}/>}
    {page==='Notifications'&&user.role!=='investigator'&&<Notifications feed={feed} open={id=>go('Inspections',id)}/>}
-   {error||<Dashboard target={target} user={user} page={page} go={go} key={area} area={area}/>}
+   {error||<Dashboard areas={areas} target={target} user={user} page={page} go={go} key={area} area={area}/>}
   </article></div>
 }
 createRoot(document.getElementById('root')).render(<Access>{(user,logout)=><App user={user} logout={logout}/>}</Access>)

@@ -5,7 +5,20 @@ import {weatherScreen} from './scenario.mjs'
 const number=x=>x>0&&x<.0001?'<0.0001':x.toLocaleString('en-IN',{maximumFractionDigits:4})
 const clock=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})
 
-export default function Weather({area,v}){
+export default function Weather({areas,area,v}){
+ const [selected,select]=useState(area)
+ return <section className="weather" aria-label="Pilot weather comparison">
+  <div className="line"><h2>Rainfall across pilot areas</h2>
+   <small><a href="https://open-meteo.com/">Open-Meteo</a> · IST</small></div>
+  <p>All areas use the same example drain. Regional estimates can share a weather grid cell. Select a forecast below without changing the map.</p>
+  <div className="areaWeather">
+   {(areas.length?areas:[area]).map(name=><AreaWeather key={name} area={name} v={v}
+    active={selected===name} select={select}/>)}
+  </div>
+ </section>
+}
+
+function AreaWeather({area,v,active,select}){
  const [data,setData]=useState(null)
  const [state,setState]=useState('loading')
  const [revision,retry]=useState(0)
@@ -38,10 +51,23 @@ export default function Weather({area,v}){
   return ()=>{controller.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',resume)}
  },[area,revision])
  const check=state==='ready'?weatherScreen(v,data):null
- return <section className="weather" aria-live="polite">
-  <div className="line"><h2>{area} · Model precipitation</h2>
-   <small><a href="https://open-meteo.com/">Open-Meteo</a> · IST · mm</small></div>
-  {state==='ready'?<>
+ const count=check?.hours.filter(h=>h.exceeded).length
+ return <>
+  <div className={'pilotForecast'+(active?' selected':'')} aria-live="polite">
+   <h3>{area}</h3>
+   {check?<><b className={check.current.exceeded?'weatherExcess':''}>
+    {check.current.exceeded?'Above capacity':check.limit===null?'Zero runoff':'Within capacity'}</b>
+    <div>{number(data.mm)} mm in 15 min · {clock(data.time)}</div>
+    <div>{number(check.current.volume)} m³ simulated excess</div>
+    <div>Peak forecast · {number(Math.max(...data.hours.map(h=>h.mm)))} mm/h</div>
+    <div className={count?'weatherExcess':''}>{count} of 6 hours above limit</div>
+    <button aria-pressed={active} aria-label={'Show forecast for '+area} onClick={()=>select(area)}>
+     {active?'Forecast selected':'Show forecast'}</button>
+   </>:state==='error'?<p role="alert">Weather unavailable or outdated. Retrying in one minute.
+    <button onClick={()=>retry(n=>n+1)}>Retry {area}</button></p>:<p>Checking weather…</p>}
+  </div>
+  {active&&check&&<div className="pilotDetail">
+   <h3>{area} · Model precipitation</h3>
    <div className={'rainStatus '+(check.current.exceeded?'exceeded':check.first>=0?'at-limit':'below')}>
     <b>{check.current.exceeded?'Modelled inflow exceeds example capacity':
       check.limit===null?'No runoff configured':'Latest estimate does not exceed example capacity'}</b>
@@ -58,8 +84,8 @@ export default function Weather({area,v}){
    <p>Example drain · {v.capacity} m³/s · {v.blockage}% blocked · {v.area} ha · {v.runoff}% runoff.
     Each interval assumes steady rain. The 15-minute rate is an hourly equivalent, not a one-hour forecast.</p>
    <small>Hourly forecasts show the hour ending at each time. First interval includes the current hour. Updated {data.fetched.slice(0,10)} at {clock(data.fetched)} IST.</small>
-  </>:state==='error'?<p role="alert">Weather unavailable or outdated. Capacity screening paused. Retrying in one minute. <button onClick={()=>retry(n=>n+1)}>Retry now</button></p>:<p>Checking current weather…</p>}
- </section>
+  </div>}
+ </>
 }
 
 function ForecastChart({hours,check}){
