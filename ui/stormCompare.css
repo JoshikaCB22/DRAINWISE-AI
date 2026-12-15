@@ -1,0 +1,15 @@
+.stormCompare .stormActions{display:flex;gap:8px;flex-wrap:wrap}
+.stormActions button:first-child{background:#09665e;color:white;border-color:#09665e}
+.stormPairs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:12px;margin:18px 0}
+.stormMetric{padding:16px;border-radius:12px;background:#f0f6f7}
+.stormMetric>div{display:grid;grid-template-columns:54px minmax(0,1fr) 96px;align-items:center;gap:10px;margin-top:10px;font-size:13px;font-variant-numeric:tabular-nums}
+.stormMetric>div>span:first-child{width:54px}
+.stormMetric strong{text-align:right}
+.stormTrack,.stormTrack span{height:9px;border-radius:8px;display:block;background:#dae5e8}
+.stormTrack span{background:#587489}
+.stormMetric>div:last-child .stormTrack span{background:#008575}
+.stormCompare p[role=status]{color:#123b49;font-weight:650}
+.stormCompare input[type=search]{display:block;width:min(100%,420px);padding:10px;border:1px solid #b4ccce;border-radius:8px;margin:6px 0 15px;font:inherit}
+.stormRow{border-top:1px solid #dbe6e9;padding:12px 0;font-size:14px;overflow-wrap:anywhere}
+.stormRow>div{flex:1 1 185px;min-width:0}
+.stormRow small{display:block}

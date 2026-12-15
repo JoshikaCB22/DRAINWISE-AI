@@ -18,6 +18,7 @@ import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
 import {ProfilePanel,useProfiles} from './DrainProfiles'
 import Scenario from './Scenario'
+import StormCompare from './StormCompare'
 import Weather from './Weather'
 import React,{useEffect,useRef,useState} from 'react'
 import {createRoot} from 'react-dom/client'
@@ -211,7 +212,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
  const overview=page==='Overview', counts=map&&summarize(map.roads,v.intensity*v.duration/60)
  const field=user.role==='investigator'
  return <>
- {!map&&['Overview','Map','Observations','Reports'].includes(page)&&<LayerNotice layer={streets} name="Street map"/>}
+ {!map&&['Overview','Map','Observations','Reports','Simulation'].includes(page)&&<LayerNotice layer={streets} name="Street map"/>}
  {overview&&map&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Channel links incl. buffer',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
  {map&&(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  {map&&(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}
@@ -235,7 +236,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
  {overview&&<Weather canPlan={!field} areas={areas} area={area} byArea={profile.byArea} v={v}/>}
  {map&&<div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>}
  {!field&&<>
- <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><ProfilePanel area={area} profile={profile}/><ScenarioHistory v={v} set={setScenario}/>
+ <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><StormCompare active={page==='Simulation'} v={v} set={setScenario} area={area} roads={map?.roads} inspect={road=>{setRoad(road.id);locate({road});go('Map')}}/><ProfilePanel area={area} profile={profile}/><ScenarioHistory v={v} set={setScenario}/>
  <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button><Playground/><SyntheticDemo/></div>
  <section hidden={page!=='Optimization'} className="optPage">
   <div className="line"><b>{v.intensity} mm/h · {v.duration} min · {v.blockage}% blockage · {v.capacity} m³/s</b>
