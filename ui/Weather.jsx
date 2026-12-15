@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react'
 
+import {rankForecasts} from './priority.mjs'
 import {weatherScreen} from './scenario.mjs'
 
 const number=x=>x>0&&x<.0001?'<0.0001':x.toLocaleString('en-IN',{maximumFractionDigits:4})
@@ -7,19 +8,43 @@ const clock=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',h
 
 export default function Weather({areas,area,v,byArea}){
  const [selected,select]=useState(area)
+ const [feeds,publish]=useState({})
+ const pilots=areas.length?areas:[area]
+ const ranking=rankForecasts(pilots,feeds,byArea,v)
  return <section className="weather" aria-label="Pilot weather comparison">
   <div className="line"><h2>Rainfall across pilot areas</h2>
    <small><a href="https://open-meteo.com/">Open-Meteo</a> · IST</small></div>
   <p>Each area uses its own hypothetical drain settings, including unsaved changes. Regional estimates can share a weather grid cell. Select a forecast below without changing the map.</p>
+  <Priority ranking={ranking} select={select}/>
   <div className="areaWeather">
-   {(areas.length?areas:[area]).map(name=><AreaWeather key={name} area={name} v={byArea[name]??v}
+   {pilots.map(name=><AreaWeather publish={publish} data={feeds[name]} key={name} area={name} v={byArea[name]??v}
     active={selected===name} select={select}/>)}
   </div>
  </section>
 }
 
-function AreaWeather({area,v,active,select}){
- const [data,setData]=useState(null)
+function Priority({ranking,select}){
+ const {aligned,rows,missing}=ranking
+ const leaders=rows.filter(r=>r.rank===1&&r.volume>0).map(r=>r.area)
+ return <section className="priority" aria-label="Area priority" aria-live="polite">
+  <h3>Six-hour excess runoff · Simulation</h3>
+  {!aligned?<p>Waiting for matching forecast hours across areas.</p>:<>
+   {missing.length>0&&<p>Unranked while loading or unavailable · {missing.join(', ')}</p>}
+   {rows.length>0&&<>
+    <p><b>{!leaders.length?'No modelled excess in available forecasts':
+     (missing.length?'Highest among available areas':leaders.length>1?'Joint first priority':'Review first')+' · '+leaders.join(', ')}</b></p>
+    {rows.map(r=><button key={r.area} onClick={()=>select(r.area)}
+     className={leaders.includes(r.area)?'leading':''}>
+     <b>#{r.rank} · {r.area}</b><span>{number(r.volume)} m³</span>
+     <span>{r.first?'First overload hour ends '+new Date(r.first).toLocaleString('en-GB',{timeZone:'Asia/Kolkata',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' IST':'No overload'}</span>
+    </button>)}
+   </>}
+  </>}
+  <p>Sorted by simulated volume above drain capacity. Catchment size affects totals. This screening cannot establish street flood risk.</p>
+ </section>
+}
+
+function AreaWeather({area,v,active,select,data,publish}){
  const [state,setState]=useState('loading')
  const [revision,retry]=useState(0)
  useEffect(()=>{
@@ -27,12 +52,13 @@ function AreaWeather({area,v,active,select}){
   let timer
   async function load(){
    setState('loading')
+   publish(old=>({...old,[area]:null}))
    try{
     const response=await fetch('/api/weather/'+area,{signal:controller.signal,cache:'no-store'})
     if(!response.ok)throw Error()
     const d=await response.json()
     if(controller.signal.aborted)return
-    setData(d)
+    publish(old=>({...old,[area]:d}))
     setState('ready')
     const next=d.refresh_ms
     timer=setTimeout(load,next)
@@ -49,7 +75,7 @@ function AreaWeather({area,v,active,select}){
   document.addEventListener('visibilitychange',resume)
   load()
   return ()=>{controller.abort();clearTimeout(timer);document.removeEventListener('visibilitychange',resume)}
- },[area,revision])
+ },[area,revision,publish])
  const check=state==='ready'?weatherScreen(v,data):null
  const count=check?.hours.filter(h=>h.exceeded).length
  return <>
