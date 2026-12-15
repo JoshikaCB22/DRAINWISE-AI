@@ -178,45 +178,61 @@ function Rain({event}){
  </>
 }
 
+function usePilotLayer(path){
+ const [revision,retry]=useState(0)
+ const [state,update]=useState({loading:true})
+ useEffect(()=>{
+  const controller=new AbortController()
+  update({loading:true})
+  get(path,controller.signal).then(data=>{
+   if(!controller.signal.aborted)update({data})
+  }).catch(()=>{
+   if(!controller.signal.aborted)update({failed:true})
+  })
+  return ()=>controller.abort()
+ },[path,revision])
+ return {...state,retry:()=>retry(n=>n+1)}
+}
+
+function LayerNotice({layer,name}){
+ return layer.loading?<p>Loading {name}…</p>:<section role="alert">{name} unavailable. <button onClick={layer.retry}>Retry {name}</button></section>
+}
+
 function Dashboard({area,areas,profile,user,page,go,target}){
  const [road,setRoad]=useState(null)
  const [focus,locate]=useState(null)
  const {v,setScenario}=profile
- const [data,set]=useState(null),[error,fail]=useState(''),[storm,choose]=useState('michaung')
- useEffect(()=>{
-  const controller=new AbortController()
-  Promise.all(['map','rain'].map(k=>get(k+'/'+area,controller.signal))).then(set).catch(e=>{if(!controller.signal.aborted)fail(e.message)})
-  return ()=>controller.abort()
- },[area])
- if(error)return <section role="alert">{error}. See the setup steps in README.md.</section>
- if(!data)return <p>Loading {area}…</p>
- const [map,events]=data,summary=map.network.summary,event=events.find(e=>e.storm===storm)||events[0]
- const total=map.roads.filter(f=>f.properties.terrain.low_candidate).length
- const overview=page==='Overview', counts=summarize(map.roads,v.intensity*v.duration/60)
+ const [storm,choose]=useState('michaung')
+ const streets=usePilotLayer('map/'+area), archive=usePilotLayer('rain/'+area)
+ const map=streets.data, events=archive.data
+ const summary=map?.network.summary,event=events?.find(e=>e.storm===storm)||events?.[0]
+ const total=map?.roads.filter(f=>f.properties.terrain.low_candidate).length
+ const overview=page==='Overview', counts=map&&summarize(map.roads,v.intensity*v.duration/60)
  const field=user.role==='investigator'
  return <>
- {overview&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Channel links incl. buffer',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
- {(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
- {(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}
+ {!map&&['Overview','Map','Observations','Reports'].includes(page)&&<LayerNotice layer={streets} name="Street map"/>}
+ {overview&&map&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Channel links incl. buffer',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
+ {map&&(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
+ {map&&(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}
  <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
-  <MapPanel focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>
+  {map&&<MapPanel focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>}
   <div className="rail">
-   <section className="distribution"><h2>Segment coverage</h2>
+   {map&&<section className="distribution"><h2>Segment coverage</h2>
     {user.role==='admin'&&road&&<button onClick={()=>go('Inspections')}>Assign selected road</button>}
     <div className="coverageBar">{Object.entries(bands).map(([k,[name,color]])=><i key={k} style={{width:100*counts[k]/counts.total+'%',background:color}}/>)}</div>
     {Object.entries(bands).map(([k,[name,color]])=><div className="line keyrow" key={k}><span><i style={{background:color}}/>{name}</span><b>{fmt(counts[k])}</b></div>)}
     <button className="jump" onClick={()=>go(road||field||!overview?'Observations':'Map')}>{road?(user.role==='officer'?'Review observations':'Record selected road'):field||!overview?'Open observations':'Explore GIS map'} →</button>
-   </section>
+   </section>}
    <section hidden={!overview}><h2>Historical rainfall</h2>
-    {event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{Object.hasOwn(labels,e.storm)?labels[e.storm]:e.storm+" · "+e.start}</option>)}</select>
+    {!events?<LayerNotice layer={archive} name="Rainfall archive"/>:event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{Object.hasOwn(labels,e.storm)?labels[e.storm]:e.storm+" · "+e.start}</option>)}</select>
     <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section>
-   {page==='Map'&&<Inspection roads={map.roads} focus={item=>{locate(item);setRoad(item.road.id)}}/>}
+   {map&&page==='Map'&&<Inspection roads={map.roads} focus={item=>{locate(item);setRoad(item.road.id)}}/>}
    {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
   </div>
  </main>
- {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
+ {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map?.roads.find(r=>r.id===road)} go={go}/>}
  {overview&&<Weather canPlan={!field} areas={areas} area={area} byArea={profile.byArea} v={v}/>}
- <div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>
+ {map&&<div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>}
  {!field&&<>
  <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><ProfilePanel area={area} profile={profile}/><ScenarioHistory v={v} set={setScenario}/>
  <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button><Playground/><SyntheticDemo/></div>
@@ -225,7 +241,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
   <button className="jump" onClick={()=>go('Simulation')}>Edit simulation</button></div>
   <RainfallStatus v={v}/>
   <Planner scenario={v}/></section>
- {page==='Reports'&&<Report area={area} map={map} v={v} get={get}/>}</>}
+ {map&&page==='Reports'&&<Report area={area} map={map} v={v} get={get}/>}</>}
  {(overview||page==='Map')&&<footer>Historical rainfall uses one shared ERA5 grid cell. Changing the hour affects rainfall only. Relative elevation includes buildings and trees. Channel proximity cannot establish drainage capacity.</footer>}
  </>
 }

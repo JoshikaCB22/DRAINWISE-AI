@@ -1,5 +1,8 @@
 """Prepare missing pilot inputs and launch the local React dashboard."""
 import csv
+import hashlib
+import sqlite3
+from contextlib import closing
 import json
 import os
 import shutil
@@ -8,7 +11,7 @@ import sys
 from pathlib import Path
 
 from pilot import WINDOWS
-from extract_channels import channel_layer
+from extract_channels import channel_layer, source_path
 
 
 def prepare():
@@ -19,14 +22,55 @@ def prepare():
         subprocess.run([npm, "ci"], check=True)
     subprocess.run([npm, "run", "build"], check=True)
     prepare_data()
-    db = Path("data/features.sqlite")
-    if not db.exists() or any(p.stat().st_mtime > db.stat().st_mtime for p in Path("data").glob("*.drainage.geojson")):
+    if needs_refresh():
         prepare_features()
+
+
+def fingerprint(root=Path(".")):
+    """Include upstream layers, build logic and the derived review queue."""
+    data = root/"data"
+    inputs = [root/name for name in (
+        "events.csv", "reports.csv", "cover.bin", "features.py", "history.py",
+        "landcover.py", "extract_channels.py", "rainfall.py", "event_store.py", "pilot.py")]
+    inputs.extend([source_path(data), data/"review.json", data/"event_archive.sqlite"])
+    for area in WINDOWS:
+        inputs.extend(data/f"{area}{suffix}.geojson" for suffix in ("", ".terrain", ".drainage"))
+    with (root/"events.csv").open(newline="", encoding="utf-8") as stream:
+        for event in csv.DictReader(stream):
+            inputs.append(data/f"rain_{event['start']}_{event['end']}.csv")
+    digest = hashlib.sha256(b"drainwise-feature-schema-v1")
+    for path in inputs:
+        digest.update(path.name.encode()+b"\0")
+        if not path.exists():
+            digest.update(b"missing")
+            continue
+        with path.open("rb") as stream:
+            content = hashlib.sha256()
+            for chunk in iter(lambda: stream.read(262144), b""):
+                content.update(chunk)
+            digest.update(content.digest())
+    return digest.hexdigest()
+
+
+def needs_refresh(root=Path(".")):
+    path = root/"data/features.sqlite"
+    if not path.is_file():
+        return True
+    with closing(sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True)) as db:
+        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='build_info'").fetchone():
+            return True
+        return db.execute("SELECT fingerprint FROM build_info").fetchone() != (fingerprint(root),)
 
 
 def prepare_features():
     subprocess.run([sys.executable, "history.py"], check=True)
+    expected = fingerprint()
     subprocess.run([sys.executable, "features.py", "--events", "events.csv"], check=True)
+    if fingerprint() != expected:
+        raise RuntimeError("Pilot inputs changed during rebuild. Restart to refresh features.")
+    with closing(sqlite3.connect("file:data/features.sqlite?mode=rw",uri=True)) as db, db:
+        db.execute("CREATE TABLE build_info(fingerprint TEXT NOT NULL)")
+        db.execute("INSERT INTO build_info VALUES (?)", (expected,))
 
 
 def prepare_data():

@@ -74,3 +74,11 @@ python history.py
 python features.py --events events.csv
 python audit_pilot.py
 ```
+
+## Follow-up on the two software findings
+
+Native startup now checks a content fingerprint covering pilot layers, channel inventory, cover, rainfall inputs, event archive, reports, review queue and feature-building code. A legacy database without the fingerprint rebuilds once. Changes to file timestamps alone no longer trigger a feature rebuild. The next native start also rebuilds a database produced directly by the standalone features script, which carries no startup fingerprint.
+
+Map and historical rainfall now load independently with separate retry controls. To repeat the outage check, use the browser's request blocking for the selected pilot's map endpoint, rainfall endpoint and then both. Reload Overview each time. Confirm that weather remains available with a working weather feed, unblock the requests and use the individual retry buttons. Verify the map and historical event selector return without a page refresh.
+
+These changes address findings 1 and 2. The local-only release decision and the remaining data, documentation and deployment checks still apply.
