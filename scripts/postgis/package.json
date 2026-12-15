@@ -1,0 +1,9 @@
+{
+  "name": "drainwise-postgis-check",
+  "private": true,
+  "scripts": { "test": "node check.mjs" },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.3",
+    "@electric-sql/pglite-postgis": "0.3.3"
+  }
+}

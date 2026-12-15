@@ -17,3 +17,16 @@ The check uses a temporary build directory, unique Compose project, fresh volume
 5. Remove the temporary project's containers, volumes and local build image on normal exit or test failure. Downloaded base images and build cache may remain.
 
 A successful run prints both the scenario and PostGIS results and exits with status zero. Avoid sharing container logs because the first launch prints a setup code.
+
+## Check the SQL without Docker
+
+With Node.js 24 and the three pilot GeoJSON files already in `data/`, run these commands from the repository root.
+
+```sh
+npm ci --prefix scripts/postgis --ignore-scripts
+npm test --prefix scripts/postgis
+```
+
+This uses experimental PGlite PostGIS only for testing. It copies the pilot layers into an in-memory filesystem and executes `load.sql` twice per area. The harness removes the psql error directive and substitutes the three fixed area names. It checks row counts, IDs, areas, kinds, snapshot timestamps, geometry validity, coordinate system and positive lengths after each round. It never connects to an existing database.
+
+The embedded test uses PostgreSQL 19 and PostGIS 3.7. The Docker check above is still needed for the pinned PostgreSQL 16 and PostGIS 3.4 image, permissions, mounts, startup and persistence.
