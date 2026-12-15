@@ -15,7 +15,7 @@ import {summary as summarize} from './report.mjs'
 import Field from './Field'
 import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
-import {initial} from './scenario.mjs'
+import {ProfilePanel,useProfiles} from './DrainProfiles'
 import Scenario from './Scenario'
 import Weather from './Weather'
 import React,{useEffect,useRef,useState} from 'react'
@@ -178,10 +178,10 @@ function Rain({event}){
  </>
 }
 
-function Dashboard({area,areas,user,page,go,target}){
+function Dashboard({area,areas,profile,user,page,go,target}){
  const [road,setRoad]=useState(null)
  const [focus,locate]=useState(null)
- const [v,setScenario]=useState(initial)
+ const {v,setScenario}=profile
  const [data,set]=useState(null),[error,fail]=useState(''),[storm,choose]=useState('michaung')
  useEffect(()=>{
   const controller=new AbortController()
@@ -215,10 +215,10 @@ function Dashboard({area,areas,user,page,go,target}){
   </div>
  </main>
  {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
- {overview&&<Weather areas={areas} area={area} v={v}/>}
+ {overview&&<Weather areas={areas} area={area} byArea={profile.byArea} v={v}/>}
  <div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>
  {!field&&<>
- <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><ScenarioHistory v={v} set={setScenario}/>
+ <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><ProfilePanel area={area} profile={profile}/><ScenarioHistory v={v} set={setScenario}/>
  <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button><Playground/><SyntheticDemo/></div>
  <section hidden={page!=='Optimization'} className="optPage">
   <div className="line"><b>{v.intensity} mm/h · {v.duration} min · {v.blockage}% blockage · {v.capacity} m³/s</b>
@@ -234,6 +234,7 @@ function App({user,logout}){
  const [areas,list]=useState([]),[area,select]=useState('Velachery'),[error,fail]=useState('')
  const [page,navigate]=useState('Overview')
  const [target,point]=useState(null)
+ const profile=useProfiles(user,area,areas)
  const feed=useNotices(user.role!=='investigator',page)
  const go=(p,id=null)=>{point(id);navigate(p);window.scrollTo(0,0)}
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
@@ -245,7 +246,9 @@ function App({user,logout}){
    {page!=='Administration'&&page!=='Notifications'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
    {page==='Administration'&&user.role==='admin'&&<Management user={user}/>}
    {page==='Notifications'&&user.role!=='investigator'&&<Notifications feed={feed} open={id=>go('Inspections',id)}/>}
-   {error||<Dashboard areas={areas} target={target} user={user} page={page} go={go} key={area} area={area}/>}
+   {error||(profile.status==='loading'?<p>Loading drainage profiles…</p>:profile.status==='error'?
+    <p role="alert">Drainage profiles unavailable. <button onClick={profile.retry}>Retry</button></p>:
+    <Dashboard profile={profile} areas={areas} target={target} user={user} page={page} go={go} key={area} area={area}/>)}
   </article></div>
 }
-createRoot(document.getElementById('root')).render(<Access>{(user,logout)=><App user={user} logout={logout}/>}</Access>)
+createRoot(document.getElementById('root')).render(<Access>{(user,logout)=><App key={user.name} user={user} logout={logout}/>}</Access>)

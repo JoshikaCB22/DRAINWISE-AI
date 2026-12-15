@@ -5,14 +5,14 @@ import {weatherScreen} from './scenario.mjs'
 const number=x=>x>0&&x<.0001?'<0.0001':x.toLocaleString('en-IN',{maximumFractionDigits:4})
 const clock=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})
 
-export default function Weather({areas,area,v}){
+export default function Weather({areas,area,v,byArea}){
  const [selected,select]=useState(area)
  return <section className="weather" aria-label="Pilot weather comparison">
   <div className="line"><h2>Rainfall across pilot areas</h2>
    <small><a href="https://open-meteo.com/">Open-Meteo</a> · IST</small></div>
-  <p>All areas use the same example drain. Regional estimates can share a weather grid cell. Select a forecast below without changing the map.</p>
+  <p>Each area uses its own hypothetical drain settings, including unsaved changes. Regional estimates can share a weather grid cell. Select a forecast below without changing the map.</p>
   <div className="areaWeather">
-   {(areas.length?areas:[area]).map(name=><AreaWeather key={name} area={name} v={v}
+   {(areas.length?areas:[area]).map(name=><AreaWeather key={name} area={name} v={byArea[name]??v}
     active={selected===name} select={select}/>)}
   </div>
  </section>
@@ -55,6 +55,7 @@ function AreaWeather({area,v,active,select}){
  return <>
   <div className={'pilotForecast'+(active?' selected':'')} aria-live="polite">
    <h3>{area}</h3>
+   <small>{v.capacity} m³/s · {v.blockage}% blocked · {v.area} ha · {v.runoff}% runoff</small>
    {check?<><b className={check.current.exceeded?'weatherExcess':''}>
     {check.current.exceeded?'Above capacity':check.limit===null?'Zero runoff':'Within capacity'}</b>
     <div>{number(data.mm)} mm in 15 min · {clock(data.time)}</div>

@@ -4,14 +4,17 @@ from ortools.sat.python import cp_model
 from pydantic import BaseModel, ConfigDict, Field
 
 
-class DrainSettings(BaseModel):
+class DrainProfile(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True, allow_inf_nan=False)
-    intensity: int = Field(ge=0, le=300)
-    duration: int = Field(ge=5, le=360)
     capacity: float = Field(ge=0, le=5)
     blockage: int = Field(ge=0, le=100)
     area: float = Field(ge=.1, le=20)
     runoff: int = Field(ge=0, le=100)
+
+
+class DrainSettings(DrainProfile):
+    intensity: int = Field(ge=0, le=300)
+    duration: int = Field(ge=5, le=360)
 
 
 class Scenario(DrainSettings):
