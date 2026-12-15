@@ -17,7 +17,7 @@ export function simulate(values){
  return balance(values,values.intensity,values.duration)
 }
 
-function balance({capacity,blockage,area,runoff},intensity,duration){
+export function balance({capacity,blockage,area,runoff},intensity,duration){
  const inflow=intensity*area*(runoff/100)/360
  const available=capacity*(100-blockage)/100
  const excess=flow=>Math.abs(inflow-flow)<1e-12?0:Math.max(0,inflow-flow)

@@ -215,7 +215,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
   </div>
  </main>
  {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map.roads.find(r=>r.id===road)} go={go}/>}
- {overview&&<Weather areas={areas} area={area} byArea={profile.byArea} v={v}/>}
+ {overview&&<Weather canPlan={!field} areas={areas} area={area} byArea={profile.byArea} v={v}/>}
  <div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>
  {!field&&<>
  <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><ProfilePanel area={area} profile={profile}/><ScenarioHistory v={v} set={setScenario}/>
