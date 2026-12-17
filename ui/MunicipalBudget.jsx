@@ -30,14 +30,19 @@ export default function MunicipalBudget({ranking,feeds,profiles,municipal,board,
     {plan.ties>1&&<p>Showing one of {plan.ties} equally effective plans at this cost.</p>}
    </>}
   </div>
-  {board&&<Decisions areas={areas} selected={area} network={network} open={open} ranking={ranking} plan={plan}/>}
-  {plan&&<div className="line">
-   {["html","csv"].map(format=><button key={format} onClick={()=>downloadActionPlan(format,{plan,ranking,feeds,profiles})}>
-    {format==="html"?"Download printable action plan":"Download action plan CSV"}</button>)}
-  </div>}
+  {board?<Decisions areas={areas} selected={area} network={network} open={open} ranking={ranking} plan={plan}>
+   {leads=><Downloads inputs={{plan,ranking,feeds,profiles,leads}}/>}
+  </Decisions>:plan&&<Downloads inputs={{plan,ranking,feeds,profiles}}/>}
   <details><summary>Costs and assumptions</summary>
    <p>Cleaning (₹5,000) halves blockage. Desilting (₹12,000) removes 90% of blockage. Either can be combined with a ₹40,000 upgrade adding 0.10 m³/s before blockage.</p>
    <p>All 216 combinations include the option of doing nothing in each area. Equal reductions favour lower cost. This illustration assumes immediate improvements and independent drains. It excludes the overlapping 15-minute estimate. Local costs, feasibility and flood impacts require field checks.</p>
   </details>
  </section>
+}
+
+function Downloads({inputs}){
+ return <div className="line">
+  {["html","csv"].map(format=><button key={format} onClick={()=>downloadActionPlan(format,inputs)}>
+   {format==="html"?"Download printable action plan":"Download action plan CSV"}</button>)}
+ </div>
 }

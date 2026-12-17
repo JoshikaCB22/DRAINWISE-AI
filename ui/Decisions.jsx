@@ -1,11 +1,11 @@
-import React,{useState,useEffect} from 'react'
+import React,{useState,useEffect,useMemo} from 'react'
 import {decisionRows,inspectionLead} from './decisions.mjs'
 import './decisions.css'
 
 const money=n=>'₹'+n.toLocaleString('en-IN')
 const volume=n=>n>0&&n<.01?'<0.01':n.toLocaleString('en-IN',{maximumFractionDigits:2})
 
-function Network({area,current,open}){
+function Network({area,current,open,publish}){
  const [lead,show]=useState(null)
  const [retry,refresh]=useState(0)
  useEffect(()=>{
@@ -24,7 +24,8 @@ function Network({area,current,open}){
   load()
   return ()=>controller.abort()
  },[area,current,retry])
- const info=current?inspectionLead(current):lead
+ const info=useMemo(()=>current?inspectionLead(current):lead,[current,lead])
+ useEffect(()=>{publish(old=>({...old,[area]:info}))},[area,info,publish])
  if(!info)return <p>Checking channel coverage…</p>
  if(info.error)return <p>Channel map unavailable. <button onClick={()=>{show(null);refresh(n=>n+1)}}>Retry map</button></p>
  const {first,count,cuts,ties,peripheral}=info
@@ -41,7 +42,8 @@ function Network({area,current,open}){
  </div>
 }
 
-export default function Decisions({areas,ranking,plan,selected,network,open}){
+export default function Decisions({areas,ranking,plan,selected,network,open,children}){
+ const [leads,publish]=useState({})
  return <div className="decisionBoard">
   <h3>Area decisions</h3>
   <p>Rank follows simulated six-hour excess before repairs. The shared budget favours the greatest total reduction. Inspection leads use mapped connectivity independently. A lead does not confirm a blockage or identify the site for a repair.</p>
@@ -57,8 +59,12 @@ export default function Decisions({areas,ranking,plan,selected,network,open}){
       {plan.cost>0&&<progress aria-label={area+' share of allocated funds'} value={repair.cost} max={plan.cost}/>}
      </>:<b>Allocation pending</b>}
     </div>
-    <Network area={area} current={selected===area?network:null} open={open}/>
+    <Network publish={publish} area={area} current={selected===area?network:null} open={open}/>
    </section>)}
   </div>
+  {plan&&(areas.every(a=>leads[a])?<>
+   {areas.some(a=>leads[a].error)&&<p>Unavailable maps will be marked in the report. Retry those maps to include their inspection leads.</p>}
+   {children(leads)}
+  </>:<p role="status">Preparing inspection locations…</p>)}
  </div>
 }

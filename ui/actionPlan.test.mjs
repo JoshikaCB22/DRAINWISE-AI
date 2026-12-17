@@ -30,3 +30,27 @@ test('distinguishes no excess, insufficient funds and equivalent plans',()=>{
  assert.match(actionPlan(example(5000)).csv,/3 equally effective/)
  assert.throws(()=>actionPlan({...example(0),plan:null}),/Incomplete/)
 })
+
+test('matches inspection leads by area and escapes names in both downloads',()=>{
+ const first={id:'B/12/3',properties:{name:'=1+2 <tag>',separated_pairs:12,snapshot:'2025-11-01'},
+  geometry:{coordinates:[[80.12,12.91],[80.23,12.98]]}}
+ const leads={B:{first,count:4,peripheral:true,ties:2},A:{error:true},C:{count:0}}
+ const {html,csv}=actionPlan({...example(20000),leads})
+ assert.match(html,/B · Peripheral only/)
+ assert.match(html,/&lt;tag&gt;/)
+ assert.doesNotMatch(html,/<tag>/)
+ assert.ok(html.includes('https://www.openstreetmap.org/#map=18/12.910000/80.120000'))
+ const [,a,b,c]=csv.split('\r\n')
+ assert.match(a,/Map unavailable/)
+ assert.ok(b.includes('"B/12/3","\'=1+2 <tag>","12.910000, 80.120000","12.980000, 80.230000","12","2"'))
+ assert.match(c,/No mapped channels/)
+})
+
+test('no false map pin for invalid geometry or missing inspection data',()=>{
+ const leads={A:{count:2,first:{id:'A1',properties:{},geometry:{coordinates:[[181,91]]}},ties:1},B:{count:1}}
+ const {html}=actionPlan({...example(0),leads})
+ assert.doesNotMatch(html,/openstreetmap.org\/#map/)
+ assert.match(html,/No cut link/)
+ assert.match(html,/C · Map unavailable/)
+ assert.doesNotMatch(actionPlan(example(0)).html,/Inspection locations/)
+})
