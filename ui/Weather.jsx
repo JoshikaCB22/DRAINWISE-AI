@@ -7,7 +7,7 @@ import {weatherScreen} from './scenario.mjs'
 const number=x=>x>0&&x<.0001?'<0.0001':x.toLocaleString('en-IN',{maximumFractionDigits:4})
 const clock=t=>new Date(t).toLocaleTimeString('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',minute:'2-digit'})
 
-export default function Weather({areas,area,v,byArea,canPlan}){
+export default function Weather({areas,area,v,byArea,canPlan,municipal,board,network}){
  const [selected,select]=useState(area)
  const [feeds,publish]=useState({})
  const pilots=areas.length?areas:[area]
@@ -16,8 +16,8 @@ export default function Weather({areas,area,v,byArea,canPlan}){
   <div className="line"><h2>Rainfall across pilot areas</h2>
    <small><a href="https://open-meteo.com/">Open-Meteo</a> · IST</small></div>
   <p>Each area uses its own hypothetical drain settings, including unsaved changes. Regional estimates can share a weather grid cell. Select a forecast below without changing the map.</p>
-  <Priority ranking={ranking} select={select}/>
-  {canPlan&&<MunicipalBudget ranking={ranking} feeds={feeds} profiles={byArea}/>}
+  {!board&&<Priority ranking={ranking} select={select}/>}
+  {canPlan&&<MunicipalBudget municipal={municipal} board={board} network={network} areas={areas} area={area} ranking={ranking} feeds={feeds} profiles={byArea}/>}
   <div className="areaWeather">
    {pilots.map(name=><AreaWeather publish={publish} data={feeds[name]} key={name} area={name} v={byArea[name]??v}
     active={selected===name} select={select}/>)}

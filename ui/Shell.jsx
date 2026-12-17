@@ -2,6 +2,7 @@ import React from 'react'
 
 const paths={
  Overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+ Municipal:'M3 21h18M5 17V9m5 8V9m5 8V9m4 8V9M2 7l10-5 10 5z',
  Map:'M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z M9 3v15 M15 6v15',
  Notifications:'M4 17h16l-2-3V9a6 6 0 0 0-12 0v5z M10 20h4',
  Inspections:'M4 4h16v16H4z M8 12l3 3 6-7',

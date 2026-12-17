@@ -203,7 +203,7 @@ function LayerNotice({layer,name}){
  return layer.loading?<p>Loading {name}…</p>:<section role="alert">{name} unavailable. <button onClick={layer.retry}>Retry {name}</button></section>
 }
 
-function Dashboard({area,areas,profile,user,page,go,target}){
+function Dashboard({area,areas,profile,user,page,go,target,municipal}){
  const [road,setRoad]=useState(null)
  const [focus,locate]=useState(null)
  const [channel,selectChannel]=useState(null)
@@ -219,6 +219,11 @@ function Dashboard({area,areas,profile,user,page,go,target}){
  const summary=map?.network.summary,event=events?.find(e=>e.storm===storm)||events?.[0]
  const total=map?.roads.filter(f=>f.properties.terrain.low_candidate).length
  const [mode,change]=useState('screen')
+ useEffect(()=>{
+  if(page!=='Map'||!target?.link||target.area!==area||!map)return
+  const feature=map.network.features.find(f=>f.id===target.link)
+  if(feature){change('screen');focusChannel(feature)}
+ },[page,target,map,area])
  const clock=useStormClock(v,page==='Map'&&mode==='screen'&&Boolean(map))
  const overview=page==='Overview', counts=React.useMemo(()=>map&&summarize(map.roads,clock.depth),[map,clock.depth>=50])
  const field=user.role==='investigator'
@@ -245,7 +250,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
   </div>
  </main>
  {!field&&page==='Inspections'&&<Orders target={target} user={user} street={map?.roads.find(r=>r.id===road)} go={go}/>}
- {overview&&<Weather canPlan={!field} areas={areas} area={area} byArea={profile.byArea} v={v}/>}
+ {(overview||(!field&&page==='Municipal'))&&<Weather municipal={municipal} board={page==='Municipal'} network={map?.network} canPlan={!field} areas={areas} area={area} byArea={profile.byArea} v={v}/>}
  {map&&<div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>}
  {!field&&<>
  <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><StormCompare active={page==='Simulation'} v={v} set={setScenario} area={area} roads={map?.roads} inspect={road=>{setRoad(road.id);locate({road});go('Map')}}/><ProfilePanel area={area} profile={profile}/><ScenarioHistory v={v} set={setScenario}/>
@@ -268,18 +273,20 @@ function App({user,logout}){
  const feed=useNotices(user.role!=='investigator',page)
  const go=(p,id=null)=>{point(id);navigate(p);window.scrollTo(0,0)}
  useEffect(()=>{get('areas').then(list).catch(e=>fail(e.message))},[])
- const titles={'Data quality':'Data quality',Notifications:"Notifications",Inspections:'Road inspections',Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
+ const [amount,edit]=useState('20000')
+ const municipal={amount,edit,open:(area,link)=>{select(area);go('Map',{area,link})}}
+ const titles={Municipal:'Municipal decisions','Data quality':'Data quality',Notifications:"Notifications",Inspections:'Road inspections',Overview:'Drainage overview',Map:'Street screening',Observations:user.role==='officer'?'Review observations':'Field observations',Simulation:'Rainfall simulation',Optimization:'Intervention planning',Reports:'Street reports',Administration:'Administration'}
  return <div className="workspace">
   <Sidebar unread={feed.unread.length} user={user} role={roles[user.role]} page={page} go={go} logout={logout}/>
   <article>
    <div className="line title"><div><small>{roles[user.role]} / Chennai</small><h1>{titles[page]}</h1></div>
-   {page!=='Administration'&&page!=='Notifications'&&page!=='Data quality'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
+   {page!=='Administration'&&page!=='Notifications'&&page!=='Data quality'&&page!=='Municipal'&&<select aria-label="Pilot area" value={area} onChange={e=>select(e.target.value)}>{areas.map(a=><option key={a}>{a}</option>)}</select>}</div>
    {page==='Data quality'&&user.role!=='investigator'&&<Quality go={go}/>}
    {page==='Administration'&&user.role==='admin'&&<Management user={user}/>}
    {page==='Notifications'&&user.role!=='investigator'&&<Notifications feed={feed} open={id=>go('Inspections',id)}/>}
    {error||(profile.status==='loading'?<p>Loading drainage profiles…</p>:profile.status==='error'?
     <p role="alert">Drainage profiles unavailable. <button onClick={profile.retry}>Retry</button></p>:
-    <Dashboard profile={profile} areas={areas} target={target} user={user} page={page} go={go} key={area} area={area}/>)}
+    <Dashboard municipal={municipal} profile={profile} areas={areas} target={target} user={user} page={page} go={go} key={area} area={area}/>)}
   </article></div>
 }
 createRoot(document.getElementById('root')).render(<Access>{(user,logout)=><App key={user.name} user={user} logout={logout}/>}</Access>)

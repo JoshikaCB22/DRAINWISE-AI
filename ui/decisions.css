@@ -1,0 +1,10 @@
+.decisionBoard{margin:20px 0}
+.decisionGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px}
+.decisionGrid section{display:flex;flex-direction:column;padding:15px;margin:0;overflow-wrap:anywhere}
+.decisionGrid small{font-size:11px;letter-spacing:.06em;font-weight:700;color:#45606c}
+.decisionRepair{background:#e6f6f1;padding:13px;border-radius:10px;margin-bottom:16px;flex:1}
+.decisionRepair strong{display:block;font-size:24px;color:#07695c}
+.decisionRepair progress{display:block;accent-color:#087c70;width:100%;height:11px}
+.decisionNetwork{display:flex;flex-direction:column;flex:1}
+.decisionNetwork button{margin-top:auto}
+.decisionGrid p{margin:8px 0 12px}

@@ -1,12 +1,13 @@
 import {downloadActionPlan} from './actionPlan.mjs'
-import React,{useState} from 'react'
+import React from 'react'
+import Decisions from './Decisions'
 import {allocate} from './municipal.mjs'
 
 const money=n=>'₹'+n.toLocaleString('en-IN')
 const volume=n=>n>0&&n<.01?'<0.01':n.toLocaleString('en-IN',{maximumFractionDigits:2})
 
-export default function MunicipalBudget({ranking,feeds,profiles}){
- const [amount,edit]=useState('20000')
+export default function MunicipalBudget({ranking,feeds,profiles,municipal,board,network,areas,area}){
+ const {amount,edit,open}=municipal
  const valid=amount!==''&&Number.isSafeInteger(+amount)&&+amount>=0
  const plan=valid?allocate(ranking,feeds,profiles,+amount):null
  return <section className="municipal" aria-label="Shared budget planner">
@@ -21,14 +22,15 @@ export default function MunicipalBudget({ranking,feeds,profiles}){
     <p><b>{money(plan.cost)} allocated · {money(plan.remaining)} unspent</b></p>
     <p>{volume(plan.before)} → {volume(plan.volume)} m³ excess · {volume(plan.saved)} m³ avoided</p>
     {!plan.cost&&<p>{plan.before?'No affordable option reduces simulated excess.':'No simulated excess to reduce.'}</p>}
-    <div className="allocations">{plan.rows.map(r=><div key={r.area}>
+    {!board&&<div className="allocations">{plan.rows.map(r=><div key={r.area}>
      <b>{r.area}</b><strong>{money(r.cost)}</strong>
      <div>{r.name}</div>
      <small>Excess · {volume(r.before)} → {volume(r.volume)} m³</small>
-    </div>)}</div>
+    </div>)}</div>}
     {plan.ties>1&&<p>Showing one of {plan.ties} equally effective plans at this cost.</p>}
    </>}
   </div>
+  {board&&<Decisions areas={areas} selected={area} network={network} open={open} ranking={ranking} plan={plan}/>}
   {plan&&<div className="line">
    {["html","csv"].map(format=><button key={format} onClick={()=>downloadActionPlan(format,{plan,ranking,feeds,profiles})}>
     {format==="html"?"Download printable action plan":"Download action plan CSV"}</button>)}
