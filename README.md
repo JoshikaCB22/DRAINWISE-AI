@@ -1,4 +1,6 @@
 # Drainwise AI
+[Five-minute demo and release checks](DEMO.md)
+
 [Six-phase plan](PLAN.md) · [Pilot audit and remaining work](AUDIT.md)
 
 Local Chennai screening prototype. Verified street-level training outcomes and hydraulic validation remain outstanding.
