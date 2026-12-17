@@ -1,4 +1,5 @@
 import RainfallStatus from './RainfallStatus'
+import {diagnose} from './drainDiagnosis.mjs'
 import React from 'react'
 import {controls,initial,simulate} from './scenario.mjs'
 
@@ -7,6 +8,7 @@ const display=(x,d=2)=>x>0&&x<10**-d?'< '+(10**-d).toFixed(d):
 
 export default function Scenario({v,set}){
  const r=simulate(v)
+ const {kind,avoided}=diagnose(r)
  const scale=Math.max(r.available,r.inflow,.000001)
  return <section className="scenario" aria-label="Drainage simulation">
   <div className="line"><h2>What if it rains?</h2>
@@ -29,7 +31,20 @@ export default function Scenario({v,set}){
       <div><div style={{width:100*x/scale+'%',background:i?'#48deca':'#ffc466'}}/></div>
      </div>)}
     <div>Total rainfall {display(r.depth)} mm · Excess rate {display(r.overload,5)} m³/s</div>
-    <div className="compare">With 0% blockage, excess runoff would be <b>{display(r.clearVolume)} m³</b> under the same assumptions.</div>
+    <div className="compare">
+     <b>{{
+      within:'No excess under these settings',
+      blockage:'Blockage limits the drain',
+      mixed:'Blockage and capacity both matter',
+      capacity:'Inflow exceeds even the clear drain’s capacity'
+     }[kind]}</b>
+     {kind==='within'?<p>The drain can handle the simulated inflow. Try heavier rain to check its limit.</p>:<>
+      <p>At 0% blockage, clearing would avoid {display(avoided)} m³ and leave {display(r.clearVolume)} m³ of excess under the same rain.</p>
+      {kind!=='capacity'&&<p>Inspect for debris or silt before considering cleaning.</p>}
+      {kind!=='blockage'&&<p>Even after clearing, the drain would need another {display(r.clearVolume/(v.duration*60),5)} m³/s of capacity. Check drain dimensions and compare an upgrade or reduced runoff.</p>}
+     </>}
+     <small>Simulation only. Confirm local conditions in the field.</small>
+    </div>
    </div>
   </div>
   <details><summary>How the calculation works</summary>
