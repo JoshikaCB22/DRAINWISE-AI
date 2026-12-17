@@ -1,0 +1,8 @@
+.repairPanel{margin-top:14px;border-top:1px solid #dbe6e9;padding-top:8px}
+.repairPanel>button{width:100%;background:#095f59;color:white}
+.repairPanel input[type=number]{display:block;width:100%;padding:9px;margin:6px 0;border:1px solid #b4ccce;border-radius:8px;font:inherit}
+.repairPick,.repairPreview{padding:12px;background:#edf6f5;border-radius:10px;margin:12px 0}
+.repairPreview{background:#f2f5f8}
+.repairPanel .repairPick p,.repairPanel .repairPreview p{margin:6px 0}
+.repairPanel .repairPick small{margin:0 0 6px}
+.repairPick progress{display:block;width:100%;height:12px;accent-color:#09776d}

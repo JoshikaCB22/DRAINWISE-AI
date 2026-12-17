@@ -239,7 +239,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
    <section hidden={!overview}><h2>Historical rainfall</h2>
     {!events?<LayerNotice layer={archive} name="Rainfall archive"/>:event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{Object.hasOwn(labels,e.storm)?labels[e.storm]:e.storm+" · "+e.start}</option>)}</select>
     <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section>
-   {map&&page==='Map'&&<ChannelStudy network={map.network} v={v} selected={channel} focus={focusChannel}/>}
+   {map&&page==='Map'&&<ChannelStudy canPlan={!field} network={map.network} v={v} selected={channel} focus={focusChannel}/>}
    {map&&page==='Map'&&<Inspection roads={map.roads} focus={item=>{locate(item);setRoad(item.road.id)}}/>}
    {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
   </div>

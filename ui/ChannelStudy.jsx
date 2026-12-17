@@ -1,10 +1,11 @@
+import RepairPanel from './RepairPanel'
 import React,{useState,useMemo} from 'react'
 import {channelLinks,clearing} from './channelStudy.mjs'
 import './channelStudy.css'
 
 const fmt=x=>x>0&&x<.01?'< 0.01':x.toLocaleString('en-IN',{maximumFractionDigits:2})
 
-function Example({link,v}){
+function Example({link,v,canPlan}){
  const [reverse,flip]=useState(false)
  const [override,adjust]=useState(null)
  const blockage=override??v.blockage
@@ -44,10 +45,11 @@ function Example({link,v}){
    {after.overload>0&&<small>Runoff still exceeds the clear drain’s capacity.</small>}
   </div>
   <small>Uses {v.intensity} mm/h for {v.duration} min, {v.area} ha, {v.runoff}% runoff and {v.capacity} m³/s clear capacity. This single-drain calculation excludes downstream effects. Changes here stay local.</small>
+  {canPlan&&<RepairPanel scenario={{...v,blockage}}/>}
  </>
 }
 
-export default function ChannelStudy({network,v,selected,focus}){
+export default function ChannelStudy({network,v,selected,focus,canPlan}){
  const links=useMemo(()=>channelLinks(network.features),[network])
  const link=links.find(f=>f.id===selected)??links[0]
  if(!link)return <section><h2>Drainage bottlenecks</h2><p>No channel lines mapped here. Connectivity is unknown.</p></section>
@@ -60,6 +62,6 @@ export default function ChannelStudy({network,v,selected,focus}){
   </select>
   <button onClick={()=>focus(link)}>Locate channel</button>
   <p>{p.cut_link?'Removing this link disconnects '+p.separated_pairs+' node pairs in the mapped network.':'An alternative mapped connection remains if this link is removed.'} Actual blockage, capacity and flow direction are unknown.</p>
-  <Example key={link.id} link={link} v={v}/>
+  <Example canPlan={canPlan} key={link.id} link={link} v={v}/>
  </section>
 }
