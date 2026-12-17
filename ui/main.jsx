@@ -18,6 +18,7 @@ import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
 import {ProfilePanel,useProfiles} from './DrainProfiles'
 import Scenario from './Scenario'
+import StormClock,{useStormClock} from './StormClock'
 import StormCompare from './StormCompare'
 import Weather from './Weather'
 import React,{useEffect,useRef,useState} from 'react'
@@ -42,17 +43,17 @@ function MapPanel({visible,...props}){
  return mounted?<Atlas {...props}/>:null
 }
 
-function Atlas({data,v,set,onRoad,focus}){
- const depth=v.intensity*v.duration/60
- const [mode,change]=useState('screen')
+function Atlas({data,v,set,onRoad,focus,clock,mode,change,counts}){
+ const {depth}=clock
  const lines=useRef(null)
  const radar=useRef(null)
  const [showWater,displayWater]=useState(false)
  const [showRadar,displayRadar]=useState(false)
  const [opacity,fade]=useState(75)
  const [sample,inspect]=useState(null)
- const counts={review:0,low:0,unknown:0,other:0}
- for(const f of data.roads)counts[screen(f.properties,depth)]++
+ useEffect(()=>{
+  ref.current.classList.toggle('raining',clock.playing&&v.intensity>0)
+ },[clock.playing,v.intensity])
  const roadHandler=useRef(onRoad)
  roadHandler.current=onRoad
  const ref=useRef(null)
@@ -128,7 +129,7 @@ function Atlas({data,v,set,onRoad,focus}){
   <div className="line"><h2>Street network</h2><select className="mapmode" aria-label="Map layer" value={mode} onChange={e=>change(e.target.value)}>
    <option value="screen">Street screening</option><option value="terrain">Terrain only</option></select></div>
   {mode==='terrain'?<label><input type="checkbox" checked={low} onChange={()=>toggle(!low)}/> Highlight relative lows</label>:<div className="screenPanel">
-   <label>Scenario · {v.intensity} mm/h × {v.duration} min · {Number(depth.toFixed(2))} mm
+   <label>Full storm · {v.intensity} mm/h × {v.duration} min · {Number((v.intensity*v.duration/60).toFixed(2))} mm
    <input type="range" min="0" max="300" aria-label="Map rainfall intensity" value={v.intensity} onChange={e=>set({...v,intensity:+e.target.value})}/></label>
    <RainfallStatus v={v}/>
    <small>Review first = at least 50 mm of rain, a surface at least 2 m below nearby samples and no mapped channel within 250 m. Illustrative filters only. Colours do not predict flooding.</small>
@@ -151,6 +152,7 @@ function Atlas({data,v,set,onRoad,focus}){
    </>}
    {(showRadar||showWater)&&<div aria-live="polite">{sample||'Select a point on the map to inspect a roughly 50 m block.'}</div>}
   </div>
+  {clock.active&&<StormClock clock={clock}/>}
   <div className="map" ref={ref} aria-label="Street and channel map"/>
   <div className="legend">{mode==='screen'?Object.entries(bands).map(([key,[name,color]])=><span key={key} style={{'--swatch':color}}>{name} ({counts[key]})</span>):<><span>Road</span>{low&&<span className="amber">Relative low</span>}</>}<span className="teal">Channel</span><span className="white">Junction / end</span></div>
   <div className="info" aria-live="polite">{selected?<><b>{selected.name||selected.kind}</b> · {selected.terrain?
@@ -209,7 +211,9 @@ function Dashboard({area,areas,profile,user,page,go,target}){
  const map=streets.data, events=archive.data
  const summary=map?.network.summary,event=events?.find(e=>e.storm===storm)||events?.[0]
  const total=map?.roads.filter(f=>f.properties.terrain.low_candidate).length
- const overview=page==='Overview', counts=map&&summarize(map.roads,v.intensity*v.duration/60)
+ const [mode,change]=useState('screen')
+ const clock=useStormClock(v,page==='Map'&&mode==='screen'&&Boolean(map))
+ const overview=page==='Overview', counts=React.useMemo(()=>map&&summarize(map.roads,clock.depth),[map,clock.depth>=50])
  const field=user.role==='investigator'
  return <>
  {!map&&['Overview','Map','Observations','Reports','Simulation'].includes(page)&&<LayerNotice layer={streets} name="Street map"/>}
@@ -217,7 +221,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
  {map&&(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  {map&&(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}
  <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
-  {map&&<MapPanel focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>}
+  {map&&<MapPanel counts={counts} clock={clock} mode={mode} change={change} focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>}
   <div className="rail">
    {map&&<section className="distribution"><h2>Segment coverage</h2>
     {user.role==='admin'&&road&&<button onClick={()=>go('Inspections')}>Assign selected road</button>}
