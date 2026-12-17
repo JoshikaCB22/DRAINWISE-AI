@@ -1,0 +1,13 @@
+.channelStudy{overflow-wrap:anywhere}
+.channelStudy select,.channelStudy svg,.channelStudy input[type=range]{display:block;width:100%;max-width:100%;min-width:0;margin:8px 0;accent-color:#08786c}
+.channelStudy button{padding:8px 11px;border-radius:8px;border:1px solid #abcac6;background:#f1f9f7;color:#08594e;font-weight:650;margin:6px 0}
+.channelStudy label,.channelStudy small{display:block;margin-top:9px}
+.channelStudy h3{margin:14px 0 0;border-top:1px solid #d9e5e8;padding-top:14px}
+.flowButtons{display:flex;gap:6px;flex-wrap:wrap}
+.flowButtons button:first-child{background:#09665e;color:white}
+.flowTotals{border-radius:10px;background:#edf6f5;padding:12px;margin:10px 0;font-size:14px}
+.flowTotals div{display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap;margin-top:6px;font-variant-numeric:tabular-nums}
+@media(prefers-reduced-motion:no-preference){
+ .flowTrace{animation:channelFlow .7s linear infinite}
+ @keyframes channelFlow{to{stroke-dashoffset:-34}}
+}

@@ -18,6 +18,7 @@ import Report from './Report'
 import {bands,screen,explain} from './screen.mjs'
 import {ProfilePanel,useProfiles} from './DrainProfiles'
 import Scenario from './Scenario'
+import ChannelStudy from './ChannelStudy'
 import StormClock,{useStormClock} from './StormClock'
 import StormCompare from './StormCompare'
 import Weather from './Weather'
@@ -67,7 +68,7 @@ function Atlas({data,v,set,onRoad,focus,clock,mode,change,counts}){
   const obs=new ResizeObserver(()=>map.invalidateSize())
   obs.observe(ref.current)
   function select(f,layer){
-   layer.on('click',()=>{pick(f.properties);roadHandler.current(f.properties.terrain?f.id:null)})
+   layer.on('click',()=>{pick(f.properties);roadHandler.current(f.properties.terrain?f.id:null,f)})
   }
   lines.current=L.geoJSON(data.roads,{onEachFeature:select}).addTo(map)
   L.geoJSON(data.network,{filter:f=>f.properties.kind!=='continuation',
@@ -205,6 +206,12 @@ function LayerNotice({layer,name}){
 function Dashboard({area,areas,profile,user,page,go,target}){
  const [road,setRoad]=useState(null)
  const [focus,locate]=useState(null)
+ const [channel,selectChannel]=useState(null)
+ function focusChannel(link){
+  selectChannel(link.id)
+  setRoad(null)
+  locate({road:link})
+ }
  const {v,setScenario}=profile
  const [storm,choose]=useState('michaung')
  const streets=usePilotLayer('map/'+area), archive=usePilotLayer('rain/'+area)
@@ -221,7 +228,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
  {map&&(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  {map&&(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}
  <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
-  {map&&<MapPanel counts={counts} clock={clock} mode={mode} change={change} focus={focus} visible={overview||page==='Map'} onRoad={id=>{locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>}
+  {map&&<MapPanel counts={counts} clock={clock} mode={mode} change={change} focus={focus} visible={overview||page==='Map'} onRoad={(id,f)=>{if(f.properties.kind==='channel')selectChannel(f.id);locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>}
   <div className="rail">
    {map&&<section className="distribution"><h2>Segment coverage</h2>
     {user.role==='admin'&&road&&<button onClick={()=>go('Inspections')}>Assign selected road</button>}
@@ -232,6 +239,7 @@ function Dashboard({area,areas,profile,user,page,go,target}){
    <section hidden={!overview}><h2>Historical rainfall</h2>
     {!events?<LayerNotice layer={archive} name="Rainfall archive"/>:event?<><select aria-label="Rainfall event" value={event.storm} onChange={e=>choose(e.target.value)}>{events.map(e=><option key={e.storm} value={e.storm}>{Object.hasOwn(labels,e.storm)?labels[e.storm]:e.storm+" · "+e.start}</option>)}</select>
     <Rain key={event.storm} event={event}/></>:<p>No historical datasets enabled for this area.</p>}</section>
+   {map&&page==='Map'&&<ChannelStudy network={map.network} v={v} selected={channel} focus={focusChannel}/>}
    {map&&page==='Map'&&<Inspection roads={map.roads} focus={item=>{locate(item);setRoad(item.road.id)}}/>}
    {!overview&&<section><h2>Map guide</h2><p>Zoom in and select a road for elevation and channel distance. White points mark channel junctions and endpoints.</p><p>Coverage reflects mapped features. No live flood warnings are issued.</p></section>}
   </div>
