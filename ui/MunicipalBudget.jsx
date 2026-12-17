@@ -30,6 +30,19 @@ export default function MunicipalBudget({ranking,feeds,profiles,municipal,board,
     {plan.ties>1&&<p>Showing one of {plan.ties} equally effective plans at this cost.</p>}
    </>}
   </div>
+  {plan&&<details>
+   <summary>Repair priorities and next budget increase</summary>
+   {plan.priorities.length>0&&<>
+    <p>Funded repairs ranked by simulated excess avoided per ₹1,000. The planner maximises total reduction across all three areas.</p>
+    <ol>{plan.priorities.map(r=><li key={r.area}>
+     <b>{r.area} · {r.name}</b>
+     <p>{volume(r.rate)} m³ per ₹1,000 · {volume(r.saved)} m³ avoided for {money(r.cost)}</p>
+    </li>)}</ol>
+   </>}
+   {plan.upgrade?<><p>Another {money(plan.upgrade.extra)} is the smallest increase that improves the plan. Reallocating the budget could avoid an additional {volume(plan.upgrade.saved)} m³.</p>
+    <button type="button" onClick={()=>edit(String(plan.upgrade.budget))}>Try {money(plan.upgrade.budget)} budget</button>
+   </>:<p>More spending on the listed repairs cannot further reduce simulated excess.</p>}
+  </details>}
   {board?<Decisions areas={areas} selected={area} network={network} open={open} ranking={ranking} plan={plan}>
    {leads=><Downloads inputs={{plan,ranking,feeds,profiles,leads}}/>}
   </Decisions>:plan&&<Downloads inputs={{plan,ranking,feeds,profiles}}/>}

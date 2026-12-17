@@ -19,18 +19,28 @@ export function allocate(ranking,feeds,profiles,budget){
  if(!ranking.aligned||ranking.missing.length||ranking.rows.length!==3)return null
  const groups=ranking.rows.map(({area})=>options(area,profiles[area],feeds[area].hours))
  const before=groups.reduce((n,g)=>n+g[0].volume,0)
+ const overBudget=[]
  let best=null,ties=0
  // Compare at one millilitre precision to suppress floating-point noise.
  for(const a of groups[0])for(const b of groups[1])for(const c of groups[2]){
   const cost=a.cost+b.cost+c.cost
-  if(cost>budget)continue
   const volume=a.volume+b.volume+c.volume
   const score=Math.round(volume*1e6)
+  if(cost>budget){
+   overBudget.push({cost,score,volume})
+   continue
+  }
   if(best&&best.score===score&&best.cost===cost){ties++;continue}
   if(!best||score<best.score||(score===best.score&&cost<best.cost)){
    best={cost,volume,score,rows:[a,b,c].map((p,i)=>({...p,before:groups[i][0].volume}))}
    ties=1
   }
  }
- return {...best,before,saved:before-best.volume,remaining:budget-best.cost,ties}
+ const next=overBudget.filter(p=>p.score<best.score)
+  .sort((a,b)=>a.cost-b.cost||a.score-b.score)[0]
+ const upgrade=next?{budget:next.cost,extra:next.cost-budget,saved:best.volume-next.volume}:null
+ const priorities=best.rows.filter(p=>p.cost>0).map(p=>({
+  ...p,saved:p.before-p.volume,rate:1000*(p.before-p.volume)/p.cost
+ })).sort((a,b)=>b.rate-a.rate||b.saved-a.saved||a.area.localeCompare(b.area))
+ return {...best,priorities,upgrade,before,saved:before-best.volume,remaining:budget-best.cost,ties}
 }

@@ -46,3 +46,28 @@ test('spending stays within budget and more money cannot worsen the optimum',()=
   last=p.volume
  }
 })
+
+test('next budget uses unspent funds and is the first improvement',()=>{
+ for(const budget of [0,4999,20000,33000]){
+  const p=plan(budget)
+  const {extra,budget:limit,saved}=p.upgrade
+  assert.equal(limit,budget+extra)
+  assert.equal(plan(limit-1).score,p.score)
+  assert.ok(plan(limit).score<p.score)
+  assert.equal(saved,p.volume-plan(limit).volume)
+ }
+ assert.equal(plan(156000).upgrade,null)
+})
+test('only funded repairs appear, in descending avoided volume per thousand',()=>{
+ const p=plan(34000,{A:feed(91),B:feed(54),C:feed(120)})
+ assert.ok(p.priorities.length>1)
+ assert.equal(p.priorities.length,p.rows.filter(r=>r.cost).length)
+ p.priorities.forEach((r,i)=>{
+  assert.equal(r.rate,1000*(r.before-r.volume)/r.cost)
+  if(i)assert.ok(p.priorities[i-1].rate>=r.rate)
+ })
+ assert.deepEqual(plan(0).priorities,[])
+ const dry=plan(20000,{A:feed(0),B:feed(0),C:feed(0)})
+ assert.equal(dry.upgrade,null)
+ assert.deepEqual(dry.priorities,[])
+})
