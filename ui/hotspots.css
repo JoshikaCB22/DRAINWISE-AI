@@ -1,0 +1,13 @@
+.historic{margin:10px 0;font-size:14px;overflow-wrap:anywhere}
+.historic label{color:white;cursor:pointer}
+.historic a{color:#8de7f7}
+.historic select,.historic button{width:auto;max-width:100%;margin:6px 0;padding:8px;border-radius:7px;border:1px solid #7094a7;background:#143f53;color:white;font-size:14px}
+.historic button{cursor:pointer}
+.historicFilters{display:flex;gap:8px;flex-wrap:wrap}
+.historicDetail{border-left:3px solid #60dfcd;margin:9px 0;padding:8px 12px;background:#092637}
+.historicPin{border:2px solid white;box-shadow:0 0 0 2px #092637}
+.pin2015{background:#db2386;border-radius:50%}
+.pin2020{background:#1670db}
+.pin2020:before{content:'';position:absolute;inset:3px;background:white;transform:rotate(45deg)}
+.historicKey span:first-child{color:#ff90ce}
+.historicKey span+span{color:#8cc8ff}

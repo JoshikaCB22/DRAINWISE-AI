@@ -1,3 +1,4 @@
+import Hotspots from './Hotspots'
 import RainfallStatus from './RainfallStatus'
 import ScenarioHistory from './ScenarioHistory'
 import Playground from './Playground'
@@ -44,7 +45,7 @@ function MapPanel({visible,...props}){
  return mounted?<Atlas {...props}/>:null
 }
 
-function Atlas({data,v,set,onRoad,focus,clock,mode,change,counts}){
+function Atlas({area,data,v,set,onRoad,focus,clock,mode,change,counts}){
  const {depth}=clock
  const lines=useRef(null)
  const radar=useRef(null)
@@ -153,6 +154,7 @@ function Atlas({data,v,set,onRoad,focus,clock,mode,change,counts}){
    </>}
    {(showRadar||showWater)&&<div aria-live="polite">{sample||'Select a point on the map to inspect a roughly 50 m block.'}</div>}
   </div>
+  {clock.active&&<Hotspots mapRef={radar} roads={data.roads} area={area} depth={depth}/>}
   {clock.active&&<StormClock clock={clock}/>}
   <div className="map" ref={ref} aria-label="Street and channel map"/>
   <div className="legend">{mode==='screen'?Object.entries(bands).map(([key,[name,color]])=><span key={key} style={{'--swatch':color}}>{name} ({counts[key]})</span>):<><span>Road</span>{low&&<span className="amber">Relative low</span>}</>}<span className="teal">Channel</span><span className="white">Junction / end</span></div>
@@ -233,7 +235,7 @@ function Dashboard({area,areas,profile,user,page,go,target,municipal}){
  {map&&(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  {map&&(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}
  <main hidden={!overview&&page!=='Map'} className={overview?'overview':'mapPage'}>
-  {map&&<MapPanel counts={counts} clock={clock} mode={mode} change={change} focus={focus} visible={overview||page==='Map'} onRoad={(id,f)=>{if(f.properties.kind==='channel')selectChannel(f.id);locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>}
+  {map&&<MapPanel area={area} counts={counts} clock={clock} mode={mode} change={change} focus={focus} visible={overview||page==='Map'} onRoad={(id,f)=>{if(f.properties.kind==='channel')selectChannel(f.id);locate(null);setRoad(id)}} data={map} v={v} set={setScenario}/>}
   <div className="rail">
    {map&&<section className="distribution"><h2>Segment coverage</h2>
     {user.role==='admin'&&road&&<button onClick={()=>go('Inspections')}>Assign selected road</button>}

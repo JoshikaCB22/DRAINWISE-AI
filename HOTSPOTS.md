@@ -42,3 +42,19 @@ python -m unittest test_audit_hotspots
 ```
 
 Repeat with 25 or 100 metres to test sensitivity. The output includes the source ID, both names, archived band, nearest candidate and distance, plus counts of nearby, screenable and flagged segments. The script reads SQLite in read-only mode. It does not create labels or modify the model.
+
+## Explore the historical layer
+
+In **GIS map**, select **Street screening** and check **Historical flood hotspots**. Choose both years or one archive year. Click a marker or choose a point from the list. The dashed circle shows the search radius around that archive coordinate. The marker colours distinguish years, not severity.
+
+Select 25, 50 or 100 metres and move the elapsed storm slider. The count is the number of filtered archive records with at least one nearby segment in the current “Review first” category. It counts all points for the chosen area and year, including those outside the current zoom. The nearest candidate can have a different street name. Missing coverage and absent archive records cannot establish dry conditions.
+
+The bundled layer works without a runtime download. To regenerate it from the same two verified Parquet files, run the following from the repository root.
+
+```sh
+python scripts/build_hotspots.py /path/to/hotspots_2015
+npm run build
+node --test ui/hotspots.test.mjs
+```
+
+The source is the [GCC historical layers archived by CashlessConsumer](https://huggingface.co/datasets/CashlessConsumer/chennai-flood-history/tree/60074d53fc80d5b61e07494d4c52cebafe242198/hotspots_2015). The subset retains source IDs, coordinates, archive names and any recorded depth bands. The browser recomputes distances using the currently loaded road geometry. It never writes observations or training labels.
