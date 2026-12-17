@@ -1,3 +1,4 @@
+import HotspotAnalysis from './HotspotAnalysis'
 import React,{useEffect,useMemo,useState} from 'react'
 import L from 'leaflet'
 import archive from './hotspots.json'
@@ -8,9 +9,17 @@ export default function Hotspots({mapRef,area,roads,depth}){
  const [enabled,enable]=useState(false)
  const [year,filter]=useState('all')
  const [radius,resize]=useState(50)
- const [key,choose]=useState('')
+ const [key,setKey]=useState('')
+ const [pair,setPair]=useState(null)
+ function choose(next){setPair(null);setKey(next)}
+ function showPair(point,prior){
+  choose('')
+  filter('all')
+  setPair([point,prior])
+ }
  const points=useMemo(()=>enabled?neighbours(archive[area]??[],roads):[],[area,roads,enabled])
- const rows=useMemo(()=>comparePoints(points,year,radius,depth),[points,year,radius,depth>=50])
+ const both=useMemo(()=>comparePoints(points,'all',radius,depth),[points,radius,depth>=50])
+ const rows=year==='all'?both:both.filter(p=>p.year===year)
  const selected=rows.find(p=>p.key===key)
  useEffect(()=>{
   if(!enabled)return
@@ -33,6 +42,16 @@ export default function Hotspots({mapRef,area,roads,depth}){
   map.fitBounds(circle.getBounds(),{padding:[28,28],maxZoom:18,animate:false})
   return ()=>{circle.remove()}
  },[mapRef,key,radius,points])
+ useEffect(()=>{
+  if(!pair)return
+  const map=mapRef.current.map
+  const positions=pair.map(p=>[p.lat,p.lon])
+  const layer=L.layerGroup().addTo(map)
+  for(const pos of positions)L.circleMarker(pos,{radius:15,color:'#fff',weight:2,fill:false,interactive:false}).addTo(layer)
+  map.fitBounds(positions,{padding:[40,40],maxZoom:18,animate:false})
+  map.getContainer().scrollIntoView({block:'center'})
+  return ()=>{layer.remove()}
+ },[pair,mapRef])
  function reset(next=year){
   choose('')
   const map=mapRef.current.map
@@ -63,6 +82,9 @@ export default function Hotspots({mapRef,area,roads,depth}){
     <div>{selected.hits.length} nearby segments · {selected.review} review first · {selected.unknown} incomplete</div>
     {selected.hits.length>0&&<div>Nearest candidate · {selected.hits[0].road.properties.name||selected.hits[0].road.id} ({selected.hits[0].distance} m)</div>}
    </div>}</>:<p>No archive points in this area for that year.</p>}
+   <HotspotAnalysis area={area} rows={both} depth={depth} radius={radius}
+    choose={next=>{filter('all');choose(next)}} showPair={showPair} clearPair={()=>setPair(null)}/>
+   {pair&&<div className="historicDetail">White rings · 2020 #{pair[0].id} {pair[0].name} and 2015 #{pair[1].id} {pair[1].name}</div>}
    <small><a href="https://huggingface.co/datasets/CashlessConsumer/chennai-flood-history" target="_blank" rel="noreferrer">GCC archive via CashlessConsumer</a> · Observation hours are unavailable. Proximity cannot verify a street match or forecast accuracy.</small>
   </>}
  </div>

@@ -58,3 +58,17 @@ node --test ui/hotspots.test.mjs
 ```
 
 The source is the [GCC historical layers archived by CashlessConsumer](https://huggingface.co/datasets/CashlessConsumer/chennai-flood-history/tree/60074d53fc80d5b61e07494d4c52cebafe242198/hotspots_2015). The subset retains source IDs, coordinates, archive names and any recorded depth bands. The browser recomputes distances using the currently loaded road geometry. It never writes observations or training labels.
+
+## Compare historical locations
+
+In GIS map, enable Historical flood hotspots and expand Hotspot analysis.
+The panel uses both years in the selected pilot area even when the map shows
+one year. Choose a road coverage group and inspect a record to locate it.
+The road search radius and simulated rainfall affect street screening.
+
+Cross-year distance is a separate control. Each 2020 point is paired with
+its nearest 2015 point within the selected distance, using approximate
+straight-line metres. Select a pair to show both years with white rings.
+At 250 m in Velachery, three 2020 points share one earlier location.
+Proximity alone cannot establish repeated flooding on the same street
+or validate predictions. This comparison leaves model labels unchanged.

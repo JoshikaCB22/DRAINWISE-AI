@@ -1,0 +1,14 @@
+.hotAnalysis{background:#092637;border:1px solid #456677;border-radius:10px;padding:12px;margin-top:10px}
+.hotAnalysis summary{cursor:pointer;font-weight:650;color:#8ce8db}
+.hotColumns{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:18px}
+.hotColumns>div{min-width:0}
+.hotColumns h3{margin:14px 0 4px}
+.hotColumns p{color:#c4dce8;margin:8px 0;line-height:1.5}
+.hotColumns button{display:flex;text-align:left;align-items:center;justify-content:space-between;gap:10px;width:100%;margin:4px 0}
+.hotColumns button[aria-pressed=true]{outline:2px solid #58dcc7}
+.hotColumns button b{white-space:nowrap}
+.hotColumns label{display:block;margin-top:10px}
+.hotColumns select{display:block;width:100%}
+.hotColumns button i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}
+.hotStrip{display:flex;height:8px;border-radius:6px;overflow:hidden;margin:12px 0}
+.hotMatches{max-height:220px;overflow:auto}
