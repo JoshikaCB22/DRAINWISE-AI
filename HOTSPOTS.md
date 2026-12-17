@@ -1,0 +1,44 @@
+# Chennai historical hotspot review
+
+17 December 2026 · [Archive revision and both source files](https://huggingface.co/datasets/CashlessConsumer/chennai-flood-history/tree/60074d53fc80d5b61e07494d4c52cebafe242198/hotspots_2015) · [Source catalogue](https://github.com/ungalsoththu/chennai-flood-undersight/blob/main/DATA-CATALOGUE.md)
+
+**Training remains blocked.** These point layers have no observation hour and provide no verified dry controls. The 2015 depth bands describe historical hotspots. Even the lowest band cannot be treated as dry. Both layers predate the four pilot storms.
+
+| Layer | All records | Velachery | Madipakkam | Pallikaranai |
+| --- | ---: | ---: | ---: | ---: |
+| GCC 2015 | 327 | 34 | 5 | 1 |
+| GCC northeast monsoon 2020 | 53 | 6 | 2 | 0 |
+
+The audit compares points inside pilot.py rectangles with full street line geometry from the December 2026 map snapshot. It uses the project's local metre projection. The nearest candidate is a search aid. No road is automatically assigned.
+
+| Search radius | Points with only one nearby segment | Points near any segment flagged at 60 mm |
+| --- | ---: | ---: |
+| 25 m | 16 | 3 |
+| 50 m | 3 | 7 |
+| 100 m | 0 | 16 |
+
+All 48 points had at least one segment within 25 m. The overlap changes substantially with radius. The 60 mm scenario applies the current map rule to modern terrain and channel data, without reconstructing either historical storm. These counts cannot measure prediction accuracy, recall or flood probability.
+
+## Records for manual reconciliation
+
+At 50 m, 45 points have more than one nearby segment. The remaining three all have different names in the archive and on the nearest mapped street.
+
+| 2020 source ID | Archive description | Nearest current segment | Current map name |
+| --- | --- | --- | --- |
+| 19 | Ram Nagar 2nd Street | Velachery/27319410/0 | ramnagarst 1st main road |
+| 20 | Ram Nagar 3rd Street | Velachery/27319412/0 | Subramaniyan Street |
+| 23 | Ram Nagar 8th Street | Velachery/27319431/0 | Ramasamy Street |
+
+Check historical street aliases and the original survey location before relying on any match. For training, seek separate dated records for the pilot events with exact observation times, source evidence and independent geometry verification. See [training requirements](PREDICTION_READINESS.md).
+
+## Repeat the comparison
+
+After the native historical build, download both Parquet files from the pinned archive folder above into one external directory. Replace the example directory in the command. The script verifies both file hashes. DuckDB is only required for this check.
+
+```sh
+python -m pip install duckdb==2.0.1
+python audit_hotspots.py /path/to/hotspots_2015 --radius 50 > data/hotspot-review.json
+python -m unittest test_audit_hotspots
+```
+
+Repeat with 25 or 100 metres to test sensitivity. The output includes the source ID, both names, archived band, nearest candidate and distance, plus counts of nearby, screenable and flagged segments. The script reads SQLite in read-only mode. It does not create labels or modify the model.
