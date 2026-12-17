@@ -1,3 +1,6 @@
+import {balance} from './scenario.mjs'
+import {diagnose} from './drainDiagnosis.mjs'
+import {repairChoices} from './repairChoices.mjs'
 import {cell} from './report.mjs'
 
 const money=n=>'₹'+n.toLocaleString('en-IN')
@@ -9,6 +12,17 @@ export function planReport(s,data,after,stamp=new Date().toISOString()){
  const decision=best?best.name+' · '+money(best.cost)+' · '+money(s.budget-best.cost)+' remaining':
   data.minimum==null?'No option reaches the target at any budget.':
   'No affordable option. Minimum cost '+money(data.minimum)+' · Shortfall '+money(data.minimum-s.budget)+'.'
+ const baseline=balance({...s,blockage:before.blockage},s.intensity,s.duration)
+ const {kind,avoided}=diagnose(baseline)
+ const diagnosis={
+  within:'No excess runoff under these settings.',
+  blockage:'Blockage limits drainage. Inspect for debris or silt.',
+  mixed:'Blockage and limited capacity both contribute. Check for debris and verify drain dimensions.',
+  capacity:'Inflow exceeds clear capacity. Check drain dimensions and upstream runoff.'
+ }[kind]
+ const {pick}=repairChoices(data,s.budget)
+ const outcome=(best?'Recommended option':'Best affordable option below target')+' · '+
+  pick.name+' · '+money(pick.cost)+' · '+round(pick.saved)+' m³ avoided · '+round(pick.volume)+' m³ remaining.'
  const header=['Option','Cost (INR)','Blocked (%)','Available (m³/s)','Excess (m³)','Saved (m³)','Reduction (%)','Meets target','Within budget','Recommended','Preview']
  const rows=data.options.map(p=>{
   const saved=before.volume-p.volume
@@ -20,8 +34,8 @@ export function planReport(s,data,after,stamp=new Date().toISOString()){
  const values=[s.intensity,s.duration,s.area,s.runoff,s.capacity,s.budget,s.target]
  const note='Illustrative single-drain simulation. Costs and effects need field validation. Excess runoff cannot establish street flood depth or safety. A blank reduction means zero baseline excess.'
  const assumptions='Cleaning halves blockage. Desilting removes 90% of blockage. An upgrade adds 0.10 m³/s before blockage.'
- const csv=[[...header,...inputs,'Recommendation','Generated UTC','Scope','Assumptions'],
-  ...rows.map(row=>[...row,...values,decision,stamp,note,assumptions])]
+ const csv=[[...header,...inputs,'Recommendation','Generated UTC','Scope','Assumptions','Simulated cause','Initial blockage (%)','Avoided if fully cleared (m³)','Excess if fully cleared (m³)','Affordable outcome'],
+  ...rows.map(row=>[...row,...values,decision,stamp,note,assumptions,diagnosis,before.blockage,round(avoided),round(baseline.clearVolume),outcome])]
   .map(row=>row.map(cell).join(',')).join('\r\n')
  const tr=(row,tag='td')=>'<tr>'+row.map(v=>'<'+tag+'>'+escape(v)+'</'+tag+'>').join('')+'</tr>'
  const html=`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width">
@@ -37,7 +51,11 @@ export function planReport(s,data,after,stamp=new Date().toISOString()){
  @media print{body{margin:0;font-size:12px}table{font-size:10px}div{overflow:visible}tr{break-inside:avoid}}
  </style><body><small>DRAINWISE AI · SIMULATION · ${escape(stamp)}</small>
  <h1>Drainage intervention report</h1>
- <section><strong>Optimizer recommendation</strong><br>${escape(decision)}</section>
+ <h2>Simulated cause</h2>
+ <p>${diagnosis} Initial blockage is ${escape(before.blockage)}%.
+ Full clearing under the same rain would avoid ${round(avoided)} m³ and leave ${round(baseline.clearVolume)} m³ of excess.
+ This comparison assumes 0% blockage, separate from the priced repair options.</p>
+ <section><strong>Optimizer recommendation</strong><br>${escape(decision)}<br>${escape(outcome)}</section>
  <h2>Preview · ${escape(after.name)} · ${money(after.cost)}</h2>
  <p>Excess runoff changes from <b>${round(before.volume)} m³</b> to <b>${round(after.volume)} m³</b>.
  ${before.volume?round(before.volume-after.volume)+' m³ saved.':'No baseline excess to reduce.'}

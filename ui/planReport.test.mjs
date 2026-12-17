@@ -29,9 +29,29 @@ test('reports distinguish infeasible targets and insufficient budgets',()=>{
 test('zero baseline and unsafe text',()=>{
  const zero=options.map(p=>({...p,volume:0,meets:true}))
  zero[1].name='=<img>'
- const {csv,html}=planReport(s,{options:zero,selected:0},zero[1])
+ const {csv,html}=planReport({...s,intensity:0},{options:zero,selected:0},zero[1])
+ assert.match(html,/No excess runoff under these settings/)
  assert.match(html,/No baseline excess/)
  assert.doesNotMatch(html,/<img>|Infinity|NaN/)
  assert.match(csv,/"'=<img>"/)
  assert.match(csv,/"0","0","","Yes"/)
+})
+
+test('full clearing and the selected partial repair have different benefits',()=>{
+ const {html,csv}=planReport(s,{options,selected:1},options[2])
+ for(const output of [html,csv]){
+  assert.match(output,/Blockage limits drainage/)
+  assert.match(output,/108 m³ avoided · 18 m³ remaining/)
+ }
+ assert.match(html,/avoid 126 m³ and leave 0 m³/)
+ assert.match(csv,/"40","126","0"/)
+})
+test('mixed causes and an affordable fallback are explicit',()=>{
+ const storm=options.map(o=>({...o,volume:o.volume+450,meets:false}))
+ const {html,csv}=planReport({...s,intensity:120},{options:storm,selected:null,minimum:null},storm[1])
+ for(const output of [html,csv]){
+  assert.match(output,/both contribute/)
+  assert.match(output,/Best affordable option below target · Cleaning/)
+ }
+ assert.match(html,/avoid 216 m³ and leave 360 m³/)
 })

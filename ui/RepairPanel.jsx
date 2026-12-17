@@ -1,3 +1,4 @@
+import {downloadPlan} from './planReport.mjs'
 import React,{useEffect,useState} from 'react'
 import {repairChoices} from './repairChoices.mjs'
 import './repairPanel.css'
@@ -25,7 +26,7 @@ function RunoffComparison({before,after}){
  </figure>
 }
 
-function Results({data,budget}){
+function Results({data,budget,scenario,target}){
  const [preview,select]=useState('')
  const {choices,pick,shortfall}=repairChoices(data,budget)
  const shown=preview===''?pick:choices[Number(preview)]
@@ -51,6 +52,12 @@ function Results({data,budget}){
    <p>Available capacity {fmt(choices[0].available)} → {fmt(shown.available)} m³/s</p>
    <RunoffComparison before={choices[0].volume} after={shown.volume}/>
    <strong>{shown.meets?'Meets reduction target':'Below reduction target'}</strong>
+  </div>
+  <div className="line">
+   {['html','csv'].map(format=><button key={format} type="button"
+    onClick={()=>downloadPlan(format,{...scenario,budget,target},data,data.options[shown.index])}>
+    {format==='html'?'Download printable report':'Download CSV'}
+   </button>)}
   </div>
  </>
 }
@@ -84,7 +91,7 @@ function Calculator({scenario}){
   {!valid?<p role="alert">Enter whole rupees from ₹0 to ₹1,00,00,000.</p>:
    result?.body!==body?<p role="status">Comparing repairs…</p>:
    result.error?<p role="alert">Optimizer unavailable. <button onClick={()=>{update(null);retry(n=>n+1)}}>Retry</button></p>:
-   <Results budget={+budget} data={result.data}/>}
+   <Results scenario={scenario} target={target} budget={+budget} data={result.data}/>}
   <small>Cleaning halves blockage. Desilting removes 90% of blockage. An upgrade adds 0.10 m³/s before blockage. Full clearing above is a separate example.</small>
  </>
 }
