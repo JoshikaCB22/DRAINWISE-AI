@@ -6,3 +6,10 @@
 .repairPanel .repairPick p,.repairPanel .repairPreview p{margin:6px 0}
 .repairPanel .repairPick small{margin:0 0 6px}
 .repairPick progress{display:block;width:100%;height:12px;accent-color:#09776d}
+
+.runoffComparison{margin:14px 0;padding:12px;background:white;border-radius:9px;color:#183748}
+.runoffComparison figcaption{font-weight:700}
+.runoffLabel{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px;margin:10px 0 4px;font-variant-numeric:tabular-nums}
+.runoffTrack{height:10px;background:#e3ebee;border-radius:6px;overflow:hidden}
+.runoffTrack>div{height:100%;background:#ad501a}
+.runoffComparison>div:last-of-type .runoffTrack>div{background:#08756a}

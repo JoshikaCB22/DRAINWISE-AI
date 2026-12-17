@@ -5,6 +5,26 @@ import './repairPanel.css'
 const money=x=>'₹'+x.toLocaleString('en-IN')
 const fmt=x=>x>0&&x<.001?'<0.001':x.toLocaleString('en-IN',{maximumFractionDigits:3})
 
+function RunoffComparison({before,after}){
+ const scale=Math.max(before,after)
+ const difference=before-after
+ const percent=before?Math.abs(difference)/before*100:null
+ return <figure className="runoffComparison">
+  <figcaption>Simulated excess runoff</figcaption>
+  {[['Before',before],['After',after]].map(([label,value])=>
+   <div key={label}>
+    <div className="runoffLabel"><span>{label}</span><b>{fmt(value)} m³</b></div>
+    <div className="runoffTrack" aria-hidden="true">
+     <div style={{width:(scale?100*value/scale:0)+'%'}}/>
+    </div>
+   </div>
+  )}
+  <p>{!scale?'No excess in either simulation.':!difference?'No change in excess runoff.':
+   <>{fmt(Math.abs(difference))} m³ {difference>0?'less':'more'} excess
+    {percent!==null&&<> ({fmt(percent)}%)</>}</>}</p>
+ </figure>
+}
+
 function Results({data,budget}){
  const [preview,select]=useState('')
  const {choices,pick,shortfall}=repairChoices(data,budget)
@@ -29,7 +49,7 @@ function Results({data,budget}){
    <p>{money(shown.cost)} · {money(Math.abs(shown.remaining))} {shown.remaining<0?'over budget':'remaining'}</p>
    <p>Blockage {choices[0].blockage}% → {shown.blockage}%</p>
    <p>Available capacity {fmt(choices[0].available)} → {fmt(shown.available)} m³/s</p>
-   <p>Excess {fmt(choices[0].volume)} → {fmt(shown.volume)} m³</p>
+   <RunoffComparison before={choices[0].volume} after={shown.volume}/>
    <strong>{shown.meets?'Meets reduction target':'Below reduction target'}</strong>
   </div>
  </>
