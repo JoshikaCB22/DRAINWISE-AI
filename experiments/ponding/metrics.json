@@ -1,0 +1,56 @@
+{
+  "mode": "SIMULATION_ONLY",
+  "sklearn": "1.7.2",
+  "threshold_cm": 10,
+  "train": 6400,
+  "test": 400,
+  "test_positive": 148,
+  "majority": {
+    "accuracy": 0.63,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "confusion": [
+      [
+        252,
+        0
+      ],
+      [
+        148,
+        0
+      ]
+    ]
+  },
+  "rainfall_only": {
+    "accuracy": 0.655,
+    "precision": 0.5416666666666666,
+    "recall": 0.4391891891891892,
+    "f1": 0.48507462686567165,
+    "confusion": [
+      [
+        197,
+        55
+      ],
+      [
+        83,
+        65
+      ]
+    ]
+  },
+  "full": {
+    "accuracy": 0.835,
+    "precision": 0.847457627118644,
+    "recall": 0.6756756756756757,
+    "f1": 0.7518796992481203,
+    "confusion": [
+      [
+        234,
+        18
+      ],
+      [
+        48,
+        100
+      ]
+    ]
+  }
+}
