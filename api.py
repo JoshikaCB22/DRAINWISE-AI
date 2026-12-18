@@ -9,6 +9,7 @@ from features import project, midpoint, context
 from fastapi import FastAPI, HTTPException, Depends
 from fastapi.responses import JSONResponse
 import accounts
+from hosting import allowed
 import inspections
 import event_store
 import sqlite3
@@ -34,11 +35,9 @@ app.include_router(scenarios.router)
 
 
 @app.middleware("http")
-async def local_only(request, call_next):
-    origin = request.headers.get("origin")
-    if request.url.hostname not in ("localhost","127.0.0.1","testserver") or (
-            request.method != "GET" and origin and origin != str(request.base_url).rstrip("/")):
-        return JSONResponse({"detail":"Local requests only"},status_code=403)
+async def check_origin(request, call_next):
+    if not allowed(request):
+        return JSONResponse({"detail":"Untrusted host or origin"}, status_code=403)
     result = await call_next(request)
     if request.url.path.startswith("/api/"):
         result.headers["Cache-Control"] = "no-store"

@@ -1,5 +1,6 @@
 """Local pilot accounts. Bootstrap happens only in the host terminal."""
 import getpass
+from hosting import public_host
 import event_store
 import csv
 import hashlib
@@ -120,7 +121,7 @@ def login(item: Login, response: Response):
             db.execute("DELETE FROM sessions WHERE expires<=?",(now,))
             db.execute("INSERT INTO sessions VALUES(?,?,?)",(token_hash(token),row["name"],now+TTL))
             db.execute("UPDATE users SET failures=0,blocked=0 WHERE name=?",(item.name,))
-            response.set_cookie(COOKIE,token,httponly=True,samesite="strict",max_age=TTL)
+            response.set_cookie(COOKIE,token,secure=bool(public_host()),httponly=True,samesite="strict",max_age=TTL)
             return dict(name=row["name"],role=row["role"])
         if row:
             count = row["failures"]+1
@@ -138,7 +139,7 @@ def me(user=Depends(current)):
 def logout(request: Request,response: Response):
     with store() as db:
         db.execute("DELETE FROM sessions WHERE token=?",(token_hash(request.cookies.get(COOKIE,"")),))
-    response.delete_cookie(COOKIE)
+    response.delete_cookie(COOKIE,secure=bool(public_host()))
     return {"ok":True}
 
 
