@@ -1,9 +1,39 @@
 # Drainwise AI
-[Five-minute demo and release checks](DEMO.md)
 
-[Six-phase plan](PLAN.md) · [Pilot audit and remaining work](AUDIT.md)
+**Which streets need inspection, and which drain repairs fit a municipal budget?** Drainwise combines map screening for Velachery, Pallikaranai and Madipakkam with a separate water-balance simulation for comparing six repair options.
 
-Local Chennai screening prototype. Verified street-level training outcomes and hydraulic validation remain outstanding.
+[**Download the offline demo**](https://github.com/JoshikaCB22/DRAINWISE-AI/raw/refs/heads/main/demo/Drainwise-demo.html) · [Full dashboard](#start-with-docker-desktop) · [Evaluator walkthrough](DEMO.md) · [Deployment checks](DEPLOYMENT_CHECK.md)
+
+## Try it in one minute
+
+1. Save [Drainwise-demo.html](demo/Drainwise-demo.html) using **Download raw file** on GitHub, then open the saved file in a browser. No ZIP, server, account or network connection is needed once downloaded.
+2. Select **Start demo**. The first step uses the December 2026 Velachery snapshot. The next three steps follow a fictional storm. Use **Resume** if reduced motion is enabled.
+3. Pause at **Watch drainage** and move the slider to minute 60. The simulated peak falls from 29.57 cm to 3.77 cm after desilting. **Choose a repair** shows why ₹12,000 is the cheapest option that meets the 80% reduction target.
+
+| Simulated drainage replay | Repair comparison |
+|---|---|
+| ![Water depth before and after desilting](screenshots/replay.png) | ![Six repair prices and simulated peak depths](screenshots/repairs.png) |
+
+The offline file is a read-only tour. For the interactive map, custom model inputs, inspection records and exports, use the dashboard below.
+
+**Evidence limits.** Road colours prioritise field checks. Areas with missing channel data have unknown coverage. Random Forest and XGBoost use synthetic storms and sites. Both see the full hour of rain. No verified Chennai forecast accuracy or public safety warning is available. See the [data audit](DEMO_AUDIT.md), [model comparison](experiments/ponding/README.md) and [training requirements](PREDICTION_READINESS.md).
+
+## Architecture
+
+```mermaid
+flowchart TD
+    A[OpenStreetMap and elevation] --> B[Pilot preparation]
+    C[Historical ERA5 rainfall] --> B
+    B --> D[GeoJSON and SQLite]
+    D --> E[FastAPI]
+    F[Open-Meteo estimates] --> E
+    G[React and Leaflet] <-->|Local HTTP| E
+    E --> H[Simulation and planning]
+    H --> I[Water balance and OR-Tools]
+    H --> J[Synthetic ML models]
+```
+
+The local app stores accounts and pilot records in SQLite. PostGIS is an optional staging service. The single-drain optimizer targets excess volume under steady rain. The custom storm planner compares peak depth over four 15-minute periods. The municipal planner shares one budget across three areas and requires aligned weather estimates.
 
 ## Start with Docker Desktop
 
@@ -13,7 +43,7 @@ From the repository root, with Docker Desktop running in Linux container mode, r
 
 The first build needs internet access. The app downloads Chennai pilot extracts, the terrain tile and four rainfall windows. It then builds the historical feature database. The web server starts when preparation finishes. No API key or .env file is needed for the default pilot.
 
-1. Wait for the **First launch only** message and open http://127.0.0.1:8000 in your browser.
+1. On a fresh volume, wait for **First launch only** and open [the dashboard](http://127.0.0.1:8000). Returning users can sign in when [health](http://127.0.0.1:8000/health) shows ready.
 2. Enter the temporary code printed in your terminal and choose a private password for **admin**. Keep the terminal output private. This code expires in 30 minutes and cannot be reused after setup. If it expires before account creation, run docker compose restart app and check docker compose logs app for the newest code.
 3. Sign in as admin. Use Administration to create the other accounts.
 
@@ -28,7 +58,7 @@ The application binds to the host loopback interface. Keep it local. To change t
 
 ## Start without Docker
 
-With Python 3.10+ and Node.js 20+ with npm installed, run from the repository root in a Python virtual environment:
+With Python 3.12 and Node.js 22 with npm installed, run from the repository root in a Python virtual environment:
 
     python -m pip install -r requirements.txt
     python dashboard.py
@@ -39,6 +69,19 @@ Open http://127.0.0.1:8000 for the dashboard or /docs for the API. First launch 
 
 Switch areas, select a mapped feature and explore rainfall by event and hour. Map geometry is a fixed snapshot. The weather card compares model precipitation with the example drain independently of street screening. Run python -m unittest for tests.
 
+## Rebuild the offline demo
+
+With Node.js 22 and npm, run the following from the repository root.
+
+    npm ci
+    npm run demo
+
+Open `dist/Drainwise-demo.html`. The build embeds the public tour and styles in one file. To refresh the downloadable copy, replace `demo/Drainwise-demo.html` with the tested build. With Python Playwright and Chromium installed, `python scripts/check-demo.py` exercises the tour with networking disabled. Set `CAPTURE_DEMO=1` to refresh both screenshots.
+
+## Further reading
+
+[Six-phase plan](PLAN.md) · [Pilot audit and remaining work](AUDIT.md) · [External data review](EXTERNAL_DATA.md)
+
 ## Earlier lightweight atlas
 
 For the original standalone map use the following commands after generating the pilot layers. Stop the dashboard first because both servers use port 8000.
@@ -46,7 +89,7 @@ For the original standalone map use the following commands after generating the 
     python -m unittest -v
     python serve.py
 
-Open http://127.0.0.1:8000 and select a study window. Toggle the road layer and select a line to see its original OSM way. A blank channel layer indicates missing coverage in this query. No model is trained yet.
+Open http://127.0.0.1:8000 and select a study window. Toggle the road layer and select a line to see its original OSM way. A blank channel layer indicates missing coverage in this query. The lightweight atlas does not run ML models.
 
 ## Refresh data
 Run sequentially. Each successful run replaces that area's local snapshot. Archive previous files if needed.

@@ -25,7 +25,7 @@ def check_app(port, password, logs=None, saved=None):
         data = json.dumps(body).encode() if body is not None else None
         req = Request(f"http://127.0.0.1:{port}{path}", data,
                       {"Content-Type": "application/json"})
-        with client.open(req, timeout=30) as response:
+        with client.open(req, timeout=120 if path == "/api/ponding" else 30) as response:
             return json.load(response)
 
     require(request("/health")["status"] == "ready", "Bundle unavailable")
@@ -37,6 +37,14 @@ def check_app(port, password, logs=None, saved=None):
     request("/api/login", {"name": "admin", "password": password})
     for endpoint in ("areas", "map/Velachery", "rain/Velachery"):
         require(request("/api/" + endpoint), f"Empty response for {endpoint}")
+    sample = request("/api/ponding", dict(rain=[20, 0, 0, 0], area=1, runoff=90,
+                                          capacity=.2, blockage=80, storage=1000, elevation=0))
+    require(sample["mode"] == "SIMULATION_ONLY" and
+            {model["key"] for model in sample["models"]} == {"forest", "boost"},
+            "Both simulated classifiers must respond")
+    depths = {row["name"]: row["depth"] for row in sample["repairs"]}
+    require(depths.get("Desilting") == 1.44 and depths.get("No intervention") == 14.4,
+            "Unexpected simulated repair depths")
     if saved is None:
         saved = request("/api/scenarios", {
             "name": "Restart check",
