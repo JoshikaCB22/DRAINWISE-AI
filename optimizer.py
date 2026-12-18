@@ -22,25 +22,31 @@ class Scenario(DrainSettings):
     target: int = Field(ge=0, le=100)
 
 
-def optimize(s):
-    # Compare volumes in sixths of a cubic metre to avoid dividing by 360.
-    incoming = D(str(s.area))*s.intensity*s.runoff*s.duration/100
-    options = []
+def interventions(s):
+    """Shared illustrative prices and effects for both water balance models."""
     for upgrade in (False, True):
         for name, cost, remaining in [("", 0, "1"), ("Cleaning", 5000, ".5"),
                                       ("Desilting", 12000, ".1")]:
             nominal = D(str(s.capacity)) + (D(".10") if upgrade else 0)
-            available = nominal*(1-D(remaining)*s.blockage/100)
-            excess = max(D(0), incoming-available*s.duration*360)
-            if not options:
-                baseline = excess
             actions = [name] if name else []
             if upgrade:
                 actions.append("Capacity upgrade")
-            options.append(dict(name=" + ".join(actions) or "No intervention",
-                                cost=cost+40000*upgrade, volume=float(excess/6),
-                                blockage=float(D(remaining)*s.blockage), available=float(available),
-                                meets=excess*100 <= baseline*(100-s.target)))
+            yield (" + ".join(actions) or "No intervention", cost+40000*upgrade,
+                   nominal, D(remaining)*s.blockage)
+
+
+def optimize(s):
+    # Compare volumes in sixths of a cubic metre to avoid dividing by 360.
+    incoming = D(str(s.area))*s.intensity*s.runoff*s.duration/100
+    options = []
+    for name, cost, nominal, blockage in interventions(s):
+        available = nominal*(1-blockage/100)
+        excess = max(D(0), incoming-available*s.duration*360)
+        if not options:
+            baseline = excess
+        options.append(dict(name=name, cost=cost, volume=float(excess/6),
+                            blockage=float(blockage), available=float(available),
+                            meets=excess*100 <= baseline*(100-s.target)))
 
     model = cp_model.CpModel()
     choices = [model.new_bool_var(p["name"]) for p in options]

@@ -48,3 +48,12 @@ class PondingAPI(unittest.TestCase):
                 score, clear, label = data[model["key"]][index]
                 self.assertEqual((score/100, clear/100, label),
                                  (model["score"], model["cleared"], model["prediction"]))
+
+    def test_repair_depths(self):
+        as_user(self)
+        data = self.post(rain=[20,0,0,0], area=1, runoff=90, capacity=.2,
+                         blockage=80, storage=1000, elevation=0).json()
+        options = data["repairs"]
+        self.assertEqual([p["cost"] for p in options], [0,5000,12000,40000,45000,52000])
+        self.assertAlmostEqual(options[0]["depth"], data["depth"])
+        self.assertEqual([p["depth"] for p in options], [14.4,7.2,1.44,12.6,1.8,0])

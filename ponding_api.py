@@ -5,6 +5,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+from optimizer import interventions
 from physics_experiment import FEATURES, THRESHOLD_CM, generate, simulate, train_classifier
 
 
@@ -36,6 +37,15 @@ def models():
     return [train_classifier(matrix, labels, boosted) for boosted in (False, True)]
 
 
+def repair_depths(s: PondingInput):
+    options = []
+    for name, cost, capacity, blockage in interventions(s):
+        run = simulate(s.rain, s.area, s.runoff / 100, float(capacity),
+                       float(blockage), s.storage, s.elevation)
+        options.append(dict(name=name, cost=cost, depth=round(run["peak_cm"], 9)))
+    return options
+
+
 def predict(s: PondingInput):
     sites = [[s.area, s.runoff / 100, s.capacity, b, s.storage, s.elevation]
              for b in (s.blockage, 0)]
@@ -50,5 +60,5 @@ def predict(s: PondingInput):
         results.append(dict(key=key, score=round(float(score)*10000)/100,
                             cleared=round(float(cleared)*10000)/100, prediction=prediction,
                             correct=prediction == before["simulated_ponding"]))
-    return dict(mode="SIMULATION_ONLY", threshold=THRESHOLD_CM, models=results,
+    return dict(mode="SIMULATION_ONLY", threshold=THRESHOLD_CM, models=results, repairs=repair_depths(s),
                 depth=before["peak_cm"], clearDepth=clear["peak_cm"], total=sum(s.rain))

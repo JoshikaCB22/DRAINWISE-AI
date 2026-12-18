@@ -64,3 +64,11 @@ Install the updated runtime with `python -m pip install -r requirements.txt` and
 In Simulation, select a saved storm and site, then choose **Try custom inputs**. Edit the four quarter-hour rain amounts (up to 120 mm combined), contributing area, runoff, capacity, blockage, storage area and road elevation. Choose **Run both models**. Editing clears the previous predictions. Reset restores the selected case.
 
 The staff-only POST endpoint `/api/ponding` fits the two classifiers on the 6,400 deterministic training cases once per server process, on first use. It holds them in memory and scores both the custom inputs and the same inputs with 0% blockage. The peak depth comes from the separate water balance. The saved replay and importance chart continue to use the original 400 test cases. Custom inputs do not change the training data, test metrics or map. The models may be unreliable for unusual combinations even within the allowed ranges. This experiment uses a complete fictional storm and cannot provide a Chennai forecast.
+
+## Peak depth repair planner
+
+After running both models, adjust the repair budget and peak depth reduction percentage. The planner simulates all six interventions using the same quarter-hour water balance and unchanged rainfall. It ranks by the lowest price meeting the depth target. If none fits the budget, it selects the lowest affordable peak, preferring lower cost on ties. The panel distinguishes a funding shortfall from an unreachable target. Zero initial depth requires no spending.
+
+For example, enter 20, 0, 0 and 0 mm with 1 ha, 90% runoff, 0.20 m³/s capacity, 80% blockage, 1,000 m² storage and 0 cm road elevation. At an 80% reduction target, the 14.4 cm peak must fall to 2.88 cm or less. Desilting at ₹12,000 leaves 1.44 cm. With ₹6,000 available, cleaning at ₹5,000 leaves 7.2 cm and misses the target. The funding gap for desilting is ₹6,000.
+
+These are illustrative prices and simulated depths. The separate Optimization page targets excess volume under steady rainfall. Its results can differ.

@@ -1,6 +1,6 @@
 import React,{useState} from 'react'
 import data from './ponding.json'
-import {replay} from './ponding.mjs'
+import {replay,depthPlan} from './ponding.mjs'
 import './ponding.css'
 
 const names={forest:'Random Forest',boost:'XGBoost'}
@@ -113,6 +113,37 @@ function Custom({values}){
    <button type="button" disabled={busy} onClick={()=>edit(values)}>Reset inputs</button>
   </form>
   {error&&<p role="alert">{error}</p>}
-  {result&&<Comparison result={result} blockage={blockage}/>}
+  {result&&<><Comparison result={result} blockage={blockage}/><DepthPlanner options={result.repairs}/></>}
  </>
+}
+
+const rupees=n=>'₹'+n.toLocaleString('en-IN')
+const cm=n=>n>0&&n<.01?'<0.01 cm':n.toFixed(2)+' cm'
+function DepthPlanner({options}){
+ const [budget,price]=useState('20000')
+ const [target,aim]=useState(80)
+ const valid=budget!==''&&Number.isSafeInteger(+budget)&&+budget>=0
+ const plan=valid?depthPlan(options,+budget,target):null
+ return <section className="depthPlanner" aria-label="Peak depth repair planner">
+  <h3>Which repair meets your depth target?</h3>
+  <p>Compare six options under the same simulated storm. Prices are illustrative. The water balance determines peak depth independently of the model scores.</p>
+  <div className="pondPair">
+   <label>Repair budget (₹)<input type="number" value={budget} min="0" step="1" onChange={e=>price(e.target.value)}/></label>
+   <label>Reduce peak depth by {target}%<input type="range" min="0" max="100" aria-label="Peak depth reduction" value={target} onChange={e=>aim(+e.target.value)}/></label>
+  </div>
+  {!plan?<p role="alert">Enter a non-negative whole rupee amount.</p>:<>
+   <div className="depthPick" role="status">
+    <b>{plan.pick.meets?'Lowest cost meeting target':'Best affordable result · target missed'}</b>
+    <h3>{plan.pick.name} · {rupees(plan.pick.cost)}</h3>
+    <p>Peak {cm(plan.baseline)} → {cm(plan.pick.depth)} · {rupees(+budget-plan.pick.cost)} left</p>
+    {!plan.baseline?<p>No simulated water above the road to reduce.</p>:<p>Target peak ≤ {cm(plan.limit)}. Reduction achieved {((1-plan.pick.depth/plan.baseline)*100).toFixed(1)}%.</p>}
+    {!plan.cheapest?<p>None of these options reaches the target at any budget.</p>:
+     !plan.cheapest.affordable&&<p>Another {rupees(plan.cheapest.cost-budget)} would fund {plan.cheapest.name} and meet the target.</p>}
+   </div>
+   <details><summary>Compare all six options</summary>
+    {plan.rows.map(row=><p key={row.name}><b>{row.name}</b> · {rupees(row.cost)} · {cm(row.depth)} · {row.meets?'Meets target':'Misses target'}{!row.affordable?' · Over budget':''}</p>)}
+    <p>Cleaning halves blockage. Desilting removes 90% of it. An upgrade adds 0.10 m³/s of clear capacity. Validate costs and effects locally before planning work.</p>
+   </details>
+  </>}
+ </section>
 }

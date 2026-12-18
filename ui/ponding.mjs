@@ -18,3 +18,16 @@ export function replay(data, storm, site) {
  })
  return {models, depth, clearDepth:peak(0), total:rain.reduce((a,b)=>a+b,0)}
 }
+
+export function depthPlan(options, budget, target) {
+ if (!Number.isSafeInteger(budget) || budget < 0 || !Number.isInteger(target) || target < 0 || target > 100)
+  throw new RangeError('Invalid budget or target')
+ const baseline = options[0].depth
+ const limit = baseline*(100-target)/100
+ const rows = options.map(option => ({
+  ...option, affordable:option.cost<=budget, meets:option.depth<=limit+1e-10
+ }))
+ const cheapest = rows.filter(row=>row.meets).sort((a,b)=>a.cost-b.cost)[0]
+ const best = rows.filter(row=>row.affordable).sort((a,b)=>a.depth-b.depth||a.cost-b.cost)[0]
+ return {baseline,limit,rows,cheapest,pick:cheapest?.affordable?cheapest:best}
+}
