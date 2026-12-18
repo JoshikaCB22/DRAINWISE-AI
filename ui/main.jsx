@@ -1,3 +1,4 @@
+import Ponding from './Ponding'
 import Hotspots from './Hotspots'
 import RainfallStatus from './RainfallStatus'
 import ScenarioHistory from './ScenarioHistory'
@@ -256,7 +257,7 @@ function Dashboard({area,areas,profile,user,page,go,target,municipal}){
  {map&&<div hidden={page!=='Observations'}><Field area={area} inspect={road=>{setRoad(road.id);locate({road});go("Map")}} user={user} map={map} road={road} setRoad={setRoad}/></div>}
  {!field&&<>
  <div hidden={page!=='Simulation'}><Scenario v={v} set={setScenario}/><StormCompare active={page==='Simulation'} v={v} set={setScenario} area={area} roads={map?.roads} inspect={road=>{setRoad(road.id);locate({road});go('Map')}}/><ProfilePanel area={area} profile={profile}/><ScenarioHistory v={v} set={setScenario}/>
- <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button><Playground/><SyntheticDemo/></div>
+ <button className="jump" onClick={()=>go('Optimization')}>Compare interventions →</button><Ponding/><Playground/><SyntheticDemo/></div>
  <section hidden={page!=='Optimization'} className="optPage">
   <div className="line"><b>{v.intensity} mm/h · {v.duration} min · {v.blockage}% blockage · {v.capacity} m³/s</b>
   <button className="jump" onClick={()=>go('Simulation')}>Edit simulation</button></div>

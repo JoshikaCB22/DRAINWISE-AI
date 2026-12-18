@@ -50,3 +50,9 @@ The table shows the mean loss in F1 points after shuffling one input on the held
 | Road elevation above basin bed | 1.99 | 0.66 |
 
 These values measure how much each fitted model relies on an input within this simulation. Rain is a group of four variables. The values cannot establish physical causes, identify the best repair or be added as percentages of flood risk. The JSON stores mean drops and standard deviations as fractions. Variation across shuffles does not measure uncertainty across cities or datasets.
+
+## Dashboard replay
+
+Open Simulation and scroll to the ponding comparison. Select a storm and a site or jump to the next disagreement. The 400 combinations are fixed test cases. Each card compares its original score with a second model run in which only blockage changes to 0%. This sensitivity check cannot establish actual repair effectiveness.
+
+The experiment also generates `data/physics_experiment/ponding.json`. To refresh the offline panel, copy that file to `ui/ponding.json` and the corresponding metrics to `experiments/ponding/metrics.json`. Run `node --test ui/ponding.test.mjs` and rebuild the frontend. Each model row stores the original score and zero-blockage score in basis points, then the original class from predict. Rows use storm-major, site-minor order. Scores are rounded only for storage. The dashboard independently computes peak depths from the input profiles.

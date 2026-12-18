@@ -71,7 +71,7 @@ def importance(model, test, truth, baseline, repeats=20):
     return results
 
 
-def evaluate(rows):
+def evaluate(rows, dashboard=None):
     import sklearn
     from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
@@ -101,6 +101,12 @@ def evaluate(rows):
         model.fit(matrix(train), y)
         result = score(model.predict(matrix(test)))
         if keys == FEATURES:
+            if dashboard is not None:
+                clear = [dict(row, blockage_pct=0) for row in test]
+                scores = model.predict_proba(matrix(test + clear))[:, 1]
+                dashboard["boost" if boosted else "forest"] = [
+                    [round(float(scores[i])*10000), round(float(scores[i+len(test)])*10000), int(label)]
+                    for i, label in enumerate(model.predict(matrix(test)))]
             result["permutation_f1"] = importance(model, test, truth, result["f1"])
         return result
 
@@ -119,6 +125,20 @@ if __name__ == "__main__":
         writer = csv.DictWriter(out, fieldnames=list(rows[0]))
         writer.writeheader()
         writer.writerows(rows)
-    report = json.dumps(evaluate(rows), indent=2)
+    dashboard = dict(mode="SIMULATION_ONLY", threshold=THRESHOLD_CM)
+    metrics = evaluate(rows, dashboard)
+    test = [r for r in rows if r["split"] == "test"]
+    def profiles(group, keys):
+        return list({r[group]: [r[k] for k in keys] for r in test}.values())
+    dashboard["storms"] = profiles("storm", RAIN)
+    dashboard["sites"] = profiles("site", SITE)
+    assert [list(r[k] for k in FEATURES) for r in test] == [
+        rain + site for rain in dashboard["storms"] for site in dashboard["sites"]]
+    for name, key in [("forest", "full"), ("boost", "xgboost")]:
+        drops = metrics[key]["permutation_f1"]
+        dashboard[name+"Drops"] = [round(100*drops[k]["mean_drop"], 2)
+                                    for k in ["rain_profile", *SITE]]
+    (folder / "ponding.json").write_text(json.dumps(dashboard, separators=(",", ":"))+"\n")
+    report = json.dumps(metrics, indent=2)
     (folder / "metrics.json").write_text(report + "\n", encoding="utf-8")
     print(report)
