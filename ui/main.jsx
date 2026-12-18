@@ -1,3 +1,4 @@
+import EvaluatorTour from './EvaluatorTour'
 import Ponding from './Ponding'
 import Hotspots from './Hotspots'
 import RainfallStatus from './RainfallStatus'
@@ -232,6 +233,7 @@ function Dashboard({area,areas,profile,user,page,go,target,municipal}){
  const field=user.role==='investigator'
  return <>
  {!map&&['Overview','Map','Observations','Reports','Simulation'].includes(page)&&<LayerNotice layer={streets} name="Street map"/>}
+ {overview&&!field&&<EvaluatorTour roads={map?.roads} area={area}/>}
  {overview&&map&&<div className="stats">{[['Road segments',fmt(map.roads.length)],['Relative lows',fmt(total)],['Channel links incl. buffer',summary.segments||'Unknown'],['Junctions',summary.segments?summary.junctions:'Unknown']].map(([title,value])=><div key={title}>{title}<strong>{value}</strong></div>)}</div>}
  {map&&(overview||page==='Map')&&!summary.segments&&<p className="warning">No channels mapped in this extract. Drainage coverage is unknown.</p>}
  {map&&(overview||page==='Map')&&summary.coverage==='peripheral_only'&&<p className="warning">All mapped channels lie outside this pilot area. Only roads within 250 m of a mapped channel have local distance data. Other roads remain unknown.</p>}

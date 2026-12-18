@@ -1,0 +1,35 @@
+.tourLaunch,.tourHead,.tourNav,.tourFoot,.tourTiles{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tourLaunch{margin:12px 0;color:#426073;font-size:14px}
+.tourLaunch button{background:#07665d;color:white;padding:10px 14px;font-weight:650;border:0;border-radius:9px;cursor:pointer}
+.dwTour{width:min(790px,96vw);height:min(760px,95dvh);box-sizing:border-box;border:0;border-radius:20px;margin:auto;padding:0;background:#fff;color:#173649;box-shadow:0 25px 80px #00182244}
+.dwTour[open]{display:flex;flex-direction:column}
+.dwTour::backdrop{background:#072537bc}
+.tourHead,.tourFoot{justify-content:space-between;padding:12px 5%;background:#103d49;color:white}
+.tourHead b,.tourBody small{font-size:12px;letter-spacing:.09em}
+.tourNav{padding:10px 4%;gap:5px}
+.dwTour button{color:#164858;background:#ebf5f6;flex:0 1 auto;font-size:14px}
+.tourNav button{flex:1 1 130px}
+.dwTour button[aria-current],.tourFoot button:nth-child(2){color:white;background:#087567}
+.dwTour button:disabled{opacity:.5;cursor:default}
+.dwTour progress,.dwTour input{display:block;width:100%;accent-color:#129881}
+.dwTour progress{height:5px;flex:none}
+.tourBody{flex:1;overflow:auto;padding:clamp(14px,4vw,32px) 5%;line-height:1.55}
+.tourBody small{color:#087567;font-weight:700}
+.tourBody h2{margin:10px 0;font-size:clamp(22px,3vw,32px);line-height:1.15}
+.tourBody p{margin:14px 0;color:#385365}
+.tourTiles{margin:24px 0;align-items:stretch}
+.tourTiles>div{flex:1 1 128px;border-radius:12px;padding:18px;background:#e8f5f3}
+.tourTiles strong{font-size:30px;color:#07685e;display:block}
+.tourRow{display:grid;grid-template-columns:1fr 83px 85px;padding:8px;border-bottom:1px solid #d6e1e6;font-size:14px}
+.tourRow span:last-child{text-align:right}
+.tourRow.chosen{background:#d6f7e9;color:#105a48;font-weight:700}
+@media(max-width:600px){
+ .dwTour button{font-size:12px;padding:9px}
+ .tourBody p,.tourTiles{font-size:14px;margin:9px 0}
+ .tourTiles>div{padding:10px}
+ .tourTiles strong{font-size:22px}
+ .tourRow{font-size:12px;grid-template-columns:1fr 57px 65px}
+ .dwTour .drGrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .dwTour .drStreet{padding:6px;font-size:12px}
+ .dwTour .drStreet strong{font-size:13px}
+}

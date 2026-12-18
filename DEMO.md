@@ -6,6 +6,12 @@
 
 Drainwise combines street maps, rainfall, terrain and drainage connections to help answer those questions. It screens streets for inspection and compares hypothetical repairs. It cannot tell residents whether a street will flood.
 
+## One-minute guided demo
+
+Sign in as an administrator or officer, select the pilot area and use **Overview → Start guided demo**. The first step counts actual mapped segments under a hypothetical 90 mm storm. If the layer is missing, it reports the gap and continues. The other three steps share fictional storm 20 and site 17 from the saved ponding experiment. They compare both model scores, animate the same water balance and check six interventions for an 80% peak reduction within ₹20,000.
+
+Use Pause, Resume, Back, Next or the step headings to control the tour. Dragging the storm slider pauses playback. The last screen stays open for questions. Replay restarts the clock. Escape or Exit demo returns to Overview without writing any data. Reduced-motion users start paused. Switching browser tabs also pauses the clock.
+
 ## Before presenting
 
 1. Follow the [native setup](README.md#start-without-docker) on the presentation laptop well before the session. Initial downloads need internet. Keep the prepared data folder and sign in locally as an administrator. Keep credentials, setup codes and any private field evidence off the projector.

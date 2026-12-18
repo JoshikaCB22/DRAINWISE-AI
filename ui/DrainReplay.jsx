@@ -2,7 +2,7 @@ import React,{useEffect,useState} from 'react'
 import {frame} from './drainReplay.mjs'
 import './drainReplay.css'
 
-function Street({title,option,storm,time,scale}){
+export function Street({title,option,storm,time,scale}){
  const {depth,drained,flow,rate}=frame(storm,option,time)
  const height=depth/scale*62
  const plug=option.blockage*.28
