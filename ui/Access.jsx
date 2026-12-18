@@ -77,7 +77,7 @@ function FirstRun({done}){
    done()
   }catch(error){say(error.message)}
  }
- return <div className="entry"><Welcome/><div className="sign"><div className="accounts login">
+ return <div className="entry"><Welcome setup/><div className="sign"><div className="accounts login">
   <small>FIRST LAUNCH</small><h1>Set up admin</h1>
   <p>Enter the temporary code from the Docker Compose terminal. Choose a private password for the username admin.</p>
   <form onSubmit={setup}>
@@ -108,9 +108,10 @@ export default function Access({children}){
  },[])
  if(user===undefined)return <article>Checking session…</article>
  if(first)return <FirstRun done={()=>{setFirst(false);say('Administrator created. Sign in as admin.')}}/>
- if(!user)return <div className="entry"><Welcome/><div className="sign"><div className="accounts login"><small>LOCAL WORKSPACE</small><h1>Sign in</h1><p>Use the account assigned to you by your administrator.</p>
+ if(!user)return <div className="entry"><Welcome/><div className="sign"><div className="accounts login"><small>LOCAL WORKSPACE</small><h1>Sign in</h1><p>Sign in with your assigned account to open the dashboard.</p>
  <Credentials submit={async body=>{try{set(await call('login',body));say('');return true}catch(e){say(e.message)}}}/>
- <p role="alert">{note}</p></div></div></div>
+ <p role="alert">{note}</p>
+ <div className="dwScope">Research prototype · Simulated results are for planning and evaluation only. This dashboard does not issue flood warnings.</div></div></div></div>
  async function logout(){
   try{await call('logout',{});set(null)}catch(e){say(e.message)}
  }

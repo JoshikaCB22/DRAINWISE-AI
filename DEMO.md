@@ -8,6 +8,8 @@ Drainwise combines street maps, rainfall, terrain and drainage connections to he
 
 ## One-minute guided demo
 
+From the landing page, choose **Start demo** without signing in. The public walkthrough begins with the December 2026 Velachery audit snapshot at 60 mm of rain and switches to a fictional 90 mm storm. It makes no requests for protected road or account data. **Open dashboard** focuses the sign-in form. On first launch, **Set up workspace** focuses the setup code instead.
+
 Sign in as an administrator or officer, select the pilot area and use **Overview → Start guided demo**. The first step counts actual mapped segments under a hypothetical 90 mm storm. If the layer is missing, it reports the gap and continues. The other three steps share fictional storm 20 and site 17 from the saved ponding experiment. They compare both model scores, animate the same water balance and check six interventions for an 80% peak reduction within ₹20,000.
 
 Use Pause, Resume, Back, Next or the step headings to control the tour. Dragging the storm slider pauses playback. The last screen stays open for questions. Replay restarts the clock. Escape or Exit demo returns to Overview without writing any data. Reduced-motion users start paused. Switching browser tabs also pauses the clock.

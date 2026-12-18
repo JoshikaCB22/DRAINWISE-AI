@@ -1,0 +1,28 @@
+.entry .welcome{padding:clamp(30px,4vw,78px) clamp(26px,5vw,96px);gap:36px;min-width:0;background:radial-gradient(ellipse at 100% 80%,#126363,transparent 67%),#082736}
+.entry .contours{opacity:.46}
+.dwMast,.dwActions{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.dwMast{justify-content:space-between}
+.dwMast>span{border:1px solid #80d0c680;padding:6px 11px;border-radius:20px;color:#bcf5eb;font-size:12px}
+.dwLead h1{font-size:clamp(36px,4.1vw,74px);line-height:1.06;letter-spacing:-.052em;font-weight:710}
+.dwLead h1 em{font-style:normal;color:#73ead5}
+.dwLead>p{max-width:490px;font-size:clamp(16px,1.27vw,21px);line-height:1.55;color:#d8eaee;margin:18px 0 24px}
+.dwActions .tourLaunch{margin:0}
+.dwActions>button,.dwActions .tourLaunch>button{padding:13px 19px;border-radius:10px;font-size:15px;font-weight:700;line-height:1.25;border:1px solid #a1d3dc80;background:#0b3547;color:white}
+.dwActions .tourLaunch>button{background:#78efd7;color:#073339;border-color:transparent}
+.dwActions>button:hover,.dwActions .tourLaunch>button:hover{background:white;color:#072b3b}
+.dwHint{color:#c1dedf;font-size:13px;margin-top:11px}
+.dwHighlights{display:grid;gap:14px}
+.dwHighlights>div{display:flex;align-items:flex-start;gap:14px}
+.dwHighlights svg{flex:none;color:#80efdc;margin-top:2px}
+.dwHighlights span{display:block;color:#d3e9ec;font-size:14px;line-height:1.5}
+.dwHighlights b{font-size:16px}
+.entry .locations{font-size:13px;border-top:1px solid #b8ebe84a;padding-top:15px}
+.dwScope{margin-top:26px;color:#486472;border-top:1px solid #d7e3e5;padding-top:18px;font-size:13px}
+@media(max-width:740px){
+ .entry .welcome{gap:26px;padding:26px 6vw}
+ .dwLead h1{font-size:clamp(32px,8.6vw,52px)}
+ .dwActions{gap:8px}
+ .dwActions>button,.dwActions .tourLaunch>button{font-size:14px;padding:12px}
+ .dwMast>span{font-size:11px}
+ .dwHighlights{gap:11px}
+}

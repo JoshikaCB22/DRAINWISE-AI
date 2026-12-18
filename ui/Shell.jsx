@@ -1,4 +1,6 @@
 import React from 'react'
+import EvaluatorTour from './EvaluatorTour'
+import './landing.css'
 
 const paths={
  Overview:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -20,14 +22,36 @@ export function Icon({name}){
 export function Brand(){
  return <div className="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true">{[9,16,23].map(y=><path key={y} stroke="#57e6ce" strokeWidth="3" fill="none" d={'M2 '+y+' q7 -7 15 0 t15 0'}/>)}</svg>Drainwise <em>AI</em></div>
 }
-export function Welcome(){
+export function Welcome({setup=false}){
+ function focusAccess(){
+  const input=document.querySelector('.sign input')
+  input?.focus({preventScroll:true})
+  input?.scrollIntoView({block:'center'})
+ }
  return <div className="welcome">
   <svg className="contours" aria-hidden="true" viewBox="0 0 700 900" preserveAspectRatio="xMidYMid slice">
    {Array.from({length:47},(_,i)=><path key={i} fill="none" stroke={i%6?'#2ca29e':'#65e0ca'} opacity={i%6?.43:.75}
     d={'M-50 '+(300+i*18)+' C160 '+(170+i*21)+' 240 '+(750+i*6)+' 410 '+(495+i*11)+' S560 '+(130+i*19)+' 790 '+(50+i*15)}/>)}
   </svg>
-  <Brand/><div className="intro"><small>CHENNAI &nbsp; / &nbsp; DRAINAGE ATLAS</small><h1>Explore Chennai<br/>street by street.</h1>
-  <p>Review drainage networks, rainfall and field observations across three pilot areas.</p></div>
+  <div className="dwMast"><Brand/><span>Chennai pilot</span></div>
+  <div className="dwLead">
+   <h1>Where does rain<br/><em>collect on roads?</em></h1>
+   <p>Explore Chennai’s drainage network, test a storm and find the lowest-cost repair that meets your water-depth target.</p>
+   <div className="dwActions">
+    <EvaluatorTour preview/>
+    <button type="button" onClick={focusAccess}>{setup?'Set up workspace':'Open dashboard'} →</button>
+   </div>
+   <div className="dwHint">60-second demo · No account needed</div>
+  </div>
+  <div className="dwHighlights">
+   {[
+    ['Map','Screen streets','Spot low roads and gaps in drainage coverage.'],
+    ['Simulation','Test a storm','Compare two ML models with a simulated water balance.'],
+    ['Optimization','Plan repairs','Check six options against a budget.']
+   ].map(([icon,title,description])=><div key={title}>
+    <Icon name={icon}/><div><b>{title}</b><span>{description}</span></div>
+   </div>)}
+  </div>
   <div className="locations">Velachery &nbsp; · &nbsp; Pallikaranai &nbsp; · &nbsp; Madipakkam</div>
  </div>
 }

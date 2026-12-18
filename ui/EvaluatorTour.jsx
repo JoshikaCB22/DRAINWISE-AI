@@ -9,21 +9,23 @@ const titles=['Screen streets','Compare models','Watch drainage','Choose a repai
 const {storm,result,plan}=example(data)
 const money=x=>'₹'+x.toLocaleString('en-IN')
 
-export default function EvaluatorTour({roads,area}){
+export default function EvaluatorTour({roads,area,preview=false}){
  const [open,setOpen]=useState(false)
  return <div className="tourLaunch">
-  <button type="button" onClick={()=>setOpen(true)}>▶ Start guided demo</button>
-  <span>60 seconds · Street screening to repair planning</span>
-  {open&&<Tour roads={roads} area={area} close={()=>setOpen(false)}/>}
+  <button type="button" onClick={()=>setOpen(true)}>{preview?<><svg width="13" height="13" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1L11 6L2 11Z" fill="currentColor"/></svg> Start demo</>:'▶ Start guided demo'}</button>
+  {!preview&&<span>60 seconds · Street screening to repair planning</span>}
+  {open&&<Tour preview={preview} roads={roads} area={area} close={()=>setOpen(false)}/>}
  </div>
 }
 
-function Tour({roads,area,close}){
+function Tour({roads,area,close,preview}){
  const dialog=useRef(null)
  const [time,seek]=useState(0)
  const [playing,play]=useState(()=>!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
  const {step,fraction,minute}=position(time)
- const counts=React.useMemo(()=>roads?.length?summary(roads,90):null,[roads])
+ // December 2026 Velachery snapshot from DEMO_AUDIT.md.
+ const counts=React.useMemo(()=>preview?{total:2811,review:135,unknown:9}:
+  roads?.length?summary(roads,90):null,[preview,roads])
  useEffect(()=>{
   const modal=dialog.current
   modal.showModal()
@@ -51,13 +53,13 @@ function Tour({roads,area,close}){
    <button key={title} aria-current={step===i?'step':undefined} onClick={()=>jump(i)}>{title}</button>)}</div>
   <progress value={fraction} max="1" aria-label="Current step progress"/>
   <div className="tourBody" key={step}>
-   <small>{step===0?area+' · MAP SCREENING':'SIMULATION ONLY · STORM 20 / SITE 17'}</small>
+   <small>{step===0?(preview?'VELACHERY · DEC 2026 SNAPSHOT':area+' · MAP SCREENING'):'SIMULATION ONLY · STORM 20 / SITE 17'}</small>
    {step===0&&<>
     <h2>Which roads deserve a closer look?</h2>
-    <p>With 90 mm of rain, the screening rule flags roads at least 2 m below nearby terrain and more than 250 m from a mapped channel.</p>
+    <p>With {preview?60:90} mm of rain, the screening rule flags roads at least 2 m below nearby terrain and more than 250 m from a mapped channel.</p>
     {counts?<div className="tourTiles">{[[counts.total,'road segments'],[counts.review,'review first'],[counts.unknown,'incomplete data']].map(([n,t])=>
      <div key={t}><strong>{n.toLocaleString('en-IN')}</strong>{t}</div>)}</div>:<p>Road data unavailable. The remaining steps work with saved examples.</p>}
-    <p>Missing data leaves risk unknown. Next, we switch to a fictional site with the same rainfall total.</p>
+    <p>Missing data leaves risk unknown. Next, we switch to a fictional site with {preview?'90 mm of rain':'the same rainfall total'}.</p>
    </>}
    {step===1&&<>
     <h2>Will water reach 10 cm?</h2>
