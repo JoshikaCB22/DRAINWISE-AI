@@ -2,7 +2,7 @@
 
 **Which streets need inspection, and which drain repairs fit a municipal budget?** Drainwise combines map screening for Velachery, Pallikaranai and Madipakkam with a separate water-balance simulation for comparing six repair options.
 
-[**Download the offline demo**](https://github.com/JoshikaCB22/DRAINWISE-AI/raw/refs/heads/main/demo/Drainwise-demo.html) · [Full dashboard](#start-with-docker-desktop) · [Evaluator walkthrough](DEMO.md) · [Deployment checks](DEPLOYMENT_CHECK.md)
+[**Open the live demo**](https://drainwise-ai-chennai.chicsequoia2048.chatgpt.site) · [**Download the offline demo**](https://github.com/JoshikaCB22/DRAINWISE-AI/raw/refs/heads/main/demo/Drainwise-demo.html) · [Full dashboard](#start-with-docker-desktop) · [Evaluator walkthrough](DEMO.md) · [Deployment checks](DEPLOYMENT_CHECK.md)
 
 ## Try it in one minute
 
