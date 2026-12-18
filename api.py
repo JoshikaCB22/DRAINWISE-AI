@@ -20,6 +20,7 @@ from pilot import WINDOWS
 from extract_channels import channel_layer
 from weather import get_weather
 from optimizer import Scenario, optimize
+from ponding_api import PondingInput, predict
 from observations import router
 import scenarios
 
@@ -150,3 +151,11 @@ def import_window(event:event_store.Window,user=Depends(accounts.admin)):
         raise HTTPException(502,"Rainfall provider unavailable or response incomplete.") from exc
     except sqlite3.Error as exc:
         raise HTTPException(409,"Import failed. Check the feature database and archive.") from exc
+
+
+@app.post("/api/ponding", dependencies=[Depends(accounts.staff)])
+def custom_ponding(scenario: PondingInput):
+    try:
+        return predict(scenario)
+    except ImportError as exc:
+        raise HTTPException(503, "Install the updated model dependencies") from exc

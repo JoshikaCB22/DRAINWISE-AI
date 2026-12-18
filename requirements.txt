@@ -5,3 +5,6 @@ Pillow>=11,<14
 networkx==3.4.2
 ortools==9.14.6206
 numpy>=1.26,<3
+scikit-learn==1.7.2
+xgboost-cpu==3.1.2 ; sys_platform == "linux" and platform_machine == "x86_64"
+xgboost==3.1.2 ; sys_platform != "linux" or platform_machine != "x86_64"

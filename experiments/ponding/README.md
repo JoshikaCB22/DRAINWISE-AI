@@ -56,3 +56,11 @@ These values measure how much each fitted model relies on an input within this s
 Open Simulation and scroll to the ponding comparison. Select a storm and a site or jump to the next disagreement. The 400 combinations are fixed test cases. Each card compares its original score with a second model run in which only blockage changes to 0%. This sensitivity check cannot establish actual repair effectiveness.
 
 The experiment also generates `data/physics_experiment/ponding.json`. To refresh the offline panel, copy that file to `ui/ponding.json` and the corresponding metrics to `experiments/ponding/metrics.json`. Run `node --test ui/ponding.test.mjs` and rebuild the frontend. Each model row stores the original score and zero-blockage score in basis points, then the original class from predict. Rows use storm-major, site-minor order. Scores are rounded only for storage. The dashboard independently computes peak depths from the input profiles.
+
+## Custom inputs
+
+Install the updated runtime with `python -m pip install -r requirements.txt` and rebuild the UI with `npm run build`. Restart the server. Docker users can rebuild via `docker compose up --build`.
+
+In Simulation, select a saved storm and site, then choose **Try custom inputs**. Edit the four quarter-hour rain amounts (up to 120 mm combined), contributing area, runoff, capacity, blockage, storage area and road elevation. Choose **Run both models**. Editing clears the previous predictions. Reset restores the selected case.
+
+The staff-only POST endpoint `/api/ponding` fits the two classifiers on the 6,400 deterministic training cases once per server process, on first use. It holds them in memory and scores both the custom inputs and the same inputs with 0% blockage. The peak depth comes from the separate water balance. The saved replay and importance chart continue to use the original 400 test cases. Custom inputs do not change the training data, test metrics or map. The models may be unreliable for unusual combinations even within the allowed ranges. This experiment uses a complete fictional storm and cannot provide a Chennai forecast.

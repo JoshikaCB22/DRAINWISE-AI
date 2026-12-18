@@ -71,9 +71,18 @@ def importance(model, test, truth, baseline, repeats=20):
     return results
 
 
+def train_classifier(matrix, labels, boosted):
+    from sklearn.ensemble import RandomForestClassifier
+    from xgboost import XGBClassifier
+
+    options = dict(n_estimators=120, random_state=42, n_jobs=1)
+    model = (XGBClassifier(max_depth=3, learning_rate=.1, **options)
+             if boosted else RandomForestClassifier(**options))
+    return model.fit(matrix, labels)
+
+
 def evaluate(rows, dashboard=None):
     import sklearn
-    from sklearn.ensemble import RandomForestClassifier
     from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score
 
     train, test = ([r for r in rows if r["split"] == group] for group in ("train", "test"))
@@ -95,10 +104,7 @@ def evaluate(rows, dashboard=None):
     def fit(keys, boosted=False):
         def matrix(group):
             return [[r[k] for k in keys] for r in group]
-        options = dict(n_estimators=120, random_state=42, n_jobs=1)
-        model = (xgboost.XGBClassifier(max_depth=3, learning_rate=.1, **options)
-                 if boosted else RandomForestClassifier(**options))
-        model.fit(matrix(train), y)
+        model = train_classifier(matrix(train), y, boosted)
         result = score(model.predict(matrix(test)))
         if keys == FEATURES:
             if dashboard is not None:
