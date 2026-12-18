@@ -1,6 +1,6 @@
 # Simulated ponding experiment
 
-Can a Random Forest reproduce a simple water balance when given a complete one-hour storm? This offline experiment uses invented sites only. It has no measured Chennai outcomes, forecast lead time or connection to operational warnings.
+Can Random Forest and XGBoost reproduce a simple water balance when given a complete one-hour storm? This offline experiment uses invented sites only. It has no measured Chennai outcomes, forecast lead time or connection to operational warnings.
 
 ## Reproduce
 
@@ -22,12 +22,31 @@ The assumptions omit downstream constraints, changing storage geometry, travel t
 
 ## Results
 
-Both forests use 120 trees, seed 42 and the default classification threshold. The full forest adds contributing area, runoff fraction, clear capacity, blockage, storage surface area and relative road elevation. No derived outputs, identifiers or split flags enter training.
+Both Random Forest variants and XGBoost use 120 trees, seed 42 and default classification thresholds. XGBoost uses depth 3 and learning rate 0.1. The full forest adds contributing area, runoff fraction, clear capacity, blockage, storage surface area and relative road elevation. No derived outputs, identifiers or split flags enter training.
 
 | Model | Accuracy | Precision | Recall | F1 |
 |---|---:|---:|---:|---:|
 | Training majority | 63.0% | 0%* | 0% | 0% |
-| Rain only | 65.5% | 54.2% | 43.9% | 48.5% |
-| Rain and site | 83.5% | 84.7% | 67.6% | 75.2% |
+| Random Forest, rain only | 65.5% | 54.2% | 43.9% | 48.5% |
+| Random Forest, rain and site | 83.5% | 84.7% | 67.6% | 75.2% |
+| XGBoost, rain and site | 85.5% | 89.5% | 68.9% | 77.9% |
 
 *Zero by convention when no positives are predicted. The full forest missed 48 of 148 positive cases and flagged 18 of 252 negative cases. See [metrics](metrics.json) for confusion matrices ordered negative, positive. Prefer the direct calculation when these inputs are known. Independent street observations are still required for [Chennai evaluation](../../PREDICTION_READINESS.md).
+
+XGBoost caught 102 of 148 positive cases and made 12 false alarms. Its two percentage point accuracy gain came from six fewer false alarms and two fewer missed cases. Both models missed around a third of the simulated positives. This comparison covers one fixed split only.
+
+## Which inputs mattered?
+
+The table shows the mean loss in F1 points after shuffling one input on the held-out set, with no retraining. Each model received the same 20 seeded permutations. Each four-interval rainfall profile moved together across storms. Each site property moved across sites, retaining the same replacement for all storms at that site.
+
+| Input | Random Forest | XGBoost |
+|---|---:|---:|
+| Four-interval rainfall profile | 21.92 | 21.95 |
+| Contributing area | 16.89 | 17.41 |
+| Runoff fraction | 5.32 | 7.55 |
+| Blockage | 3.62 | 4.78 |
+| Storage surface area | 3.77 | 3.48 |
+| Clear drain capacity | 1.99 | 2.12 |
+| Road elevation above basin bed | 1.99 | 0.66 |
+
+These values measure how much each fitted model relies on an input within this simulation. Rain is a group of four variables. The values cannot establish physical causes, identify the best repair or be added as percentages of flood risk. The JSON stores mean drops and standard deviations as fractions. Variation across shuffles does not measure uncertainty across cities or datasets.

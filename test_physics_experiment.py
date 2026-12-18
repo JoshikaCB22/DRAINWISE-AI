@@ -39,3 +39,29 @@ class Experiment(unittest.TestCase):
         rows[-1]["site"] = rows[0]["site"]
         with self.assertRaisesRegex(ValueError, "Shared site"):
             evaluate(rows)
+
+    def test_grouped_shuffle(self):
+        from random import Random
+        from physics_experiment import shuffled_matrix
+        rows = [r for r in generate() if r["split"] == "test"]
+        for keys, group in [(RAIN, "storm"), (["capacity_m3s"], "site")]:
+            changed = shuffled_matrix(rows, keys, group, Random(42))
+            donors = {}
+            for row, values in zip(rows, changed):
+                record = dict(zip(FEATURES, values))
+                profile = tuple(record[k] for k in keys)
+                self.assertEqual(donors.setdefault(row[group], profile), profile)
+                for k in set(FEATURES) - set(keys):
+                    self.assertEqual(record[k], row[k])
+            original = {r[group]: tuple(r[k] for k in keys) for r in rows}
+            self.assertCountEqual(donors.values(), original.values())
+            self.assertNotEqual(donors, original)
+
+    @unittest.skipUnless(find_spec("sklearn") and find_spec("xgboost"), "optional ML stack")
+    def test_comparison(self):
+        report = evaluate(list(generate()))
+        for name in ("full", "xgboost"):
+            result = report[name]
+            self.assertEqual(sum(map(sum, result["confusion"])), report["test"])
+            self.assertEqual(sum(result["confusion"][1]), report["test_positive"])
+            self.assertEqual(set(result["permutation_f1"]), {"rain_profile", *SITE})
