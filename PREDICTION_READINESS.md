@@ -49,3 +49,5 @@ With the prepared pilot inputs, run `python history.py` and `python visibility.p
 The [existing sensor audit](SENSOR_COVERAGE.md) found that both local water-level series started in April 2025. No matching Madipakkam gauge was identified in that register. Historical coverage was reviewed from the saved audit without downloading the archive again. Lake and canal levels cannot establish conditions on a road.
 
 For Michaung, prioritise obtaining the georeferenced [NRSC radar layer](https://ndem.nrsc.gov.in/documents/Disaster_Document/2023/TN/tncyclone50dsc07122023_0600hrs/tncyclone50dsc07122023_0600hrs_map.pdf) from 7 December 2023 at 06:00 IST with coverage and uncertainty metadata. Check permanent water and obtain independent observations for that hour. The regional map alone supplies no street labels.
+
+[External Indian datasets and metadata checks](EXTERNAL_DATA.md)
