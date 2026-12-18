@@ -32,3 +32,20 @@ Start with Tansi Nagar 16th Street (three possible segments in the cached extrac
 4. Export approved observations to data/verified.csv and run `python audit_pilot.py`. Check for missing prior-hour rainfall, duplicate observations and changed snapshots. Passing the split checks permits retrospective evaluation. It does not establish adequate sample size, calibration or readiness for live warnings.
 
 The feature builder masks land-cover fields through 2021 and channel fields at boundary or missing-channel locations. Preserve the original segment ID when reviewing predictions for those rows. Recheck with `python -m unittest test_ml test_features test_audit_pilot`.
+
+## Satellite and gauge check · 18 December 2026
+
+The cached Sentinel-2 midpoint samples matched all 108 report–segment pairs by storm, segment ID and map snapshot. Every matched scene classified the midpoint as cloud. No acquisition shared the report publication date. Publication is a timing clue only and cannot establish the hour of flooding.
+
+| Event | Publication | Acquisition in IST | Pairs with only cloud |
+|---|---|---|---:|
+| January 2021 | Jan 7 | Jan 5 | 7 |
+| November 2021 | Nov 12 | Nov 11 | 70 |
+| Michaung 2023 | Dec 5 | Dec 6 | 19 |
+| October 2024 | Oct 15 | Oct 16 | 12 |
+
+With the prepared pilot inputs, run `python history.py` and `python visibility.py`, then `python audit_scene_matches.py`. Inspect `data/scene-matches.csv`. A blank cloud flag means no matching scene. Multiple scenes count once per candidate pair. A water or land pixel still needs independent street evidence. Run `python -m unittest test_scene_matches` to check matching behaviour.
+
+The [existing sensor audit](SENSOR_COVERAGE.md) found that both local water-level series started in April 2025. No matching Madipakkam gauge was identified in that register. Historical coverage was reviewed from the saved audit without downloading the archive again. Lake and canal levels cannot establish conditions on a road.
+
+For Michaung, prioritise obtaining the georeferenced [NRSC radar layer](https://ndem.nrsc.gov.in/documents/Disaster_Document/2023/TN/tncyclone50dsc07122023_0600hrs/tncyclone50dsc07122023_0600hrs_map.pdf) from 7 December 2023 at 06:00 IST with coverage and uncertainty metadata. Check permanent water and obtain independent observations for that hour. The regional map alone supplies no street labels.
