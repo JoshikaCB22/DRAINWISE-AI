@@ -42,7 +42,7 @@ def repair_depths(s: PondingInput):
     for name, cost, capacity, blockage in interventions(s):
         run = simulate(s.rain, s.area, s.runoff / 100, float(capacity),
                        float(blockage), s.storage, s.elevation)
-        options.append(dict(name=name, cost=cost, depth=round(run["peak_cm"], 9)))
+        options.append(dict(name=name, cost=cost, capacity=float(capacity), blockage=float(blockage), depth=round(run["peak_cm"], 9)))
     return options
 
 

@@ -1,0 +1,10 @@
+.drReplay{margin:18px 0;border-top:1px solid #c4dadc}
+.drReplay select{display:block;box-sizing:border-box;width:100%;padding:9px;border:1px solid #91b5bd;border-radius:8px}
+.drControls,.drMarks{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.drMarks{justify-content:space-between;margin-bottom:8px}
+.drReplay .drMarks button{padding:6px 4px;font-size:12px;color:#175969;background:#e7f2f4}
+.drGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(270px,100%),1fr));gap:12px}
+.drStreet{padding:12px;border-radius:12px;background:#f0f6f9;font-size:14px;line-height:1.55}
+.drStreet b{color:#176454}
+.drStreet strong{display:block;font-size:16px;font-variant-numeric:tabular-nums}
+.drStreet svg{display:block;width:100%;border-radius:8px;margin:8px 0}

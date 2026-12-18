@@ -72,3 +72,9 @@ After running both models, adjust the repair budget and peak depth reduction per
 For example, enter 20, 0, 0 and 0 mm with 1 ha, 90% runoff, 0.20 m³/s capacity, 80% blockage, 1,000 m² storage and 0 cm road elevation. At an 80% reduction target, the 14.4 cm peak must fall to 2.88 cm or less. Desilting at ₹12,000 leaves 1.44 cm. With ₹6,000 available, cleaning at ₹5,000 leaves 7.2 cm and misses the target. The funding gap for desilting is ₹6,000.
 
 These are illustrative prices and simulated depths. The separate Optimization page targets excess volume under steady rainfall. Its results can differ.
+
+## Storm replay
+
+Run a custom case and scroll to Storm replay. Press Play storm for an 18-second comparison or jump to any minute without playing. Follow planner updates the right side when budget or target changes. Selecting a specific option previews it without changing the recommendation. For the example above, jump to minute 15 to compare 14.40 cm before intervention with 1.44 cm after desilting.
+
+Both scenes start empty and share a vertical depth scale. The replay treats each quarter-hour rainfall rate as constant and limits outflow to the available water and effective drain capacity. The readout shows road depth and cumulative drained volume. Some stored water can remain below the road. The pipe and rain graphics are schematic. The replay stops at minute 60 even if water remains.

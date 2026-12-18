@@ -57,3 +57,5 @@ class PondingAPI(unittest.TestCase):
         self.assertEqual([p["cost"] for p in options], [0,5000,12000,40000,45000,52000])
         self.assertAlmostEqual(options[0]["depth"], data["depth"])
         self.assertEqual([p["depth"] for p in options], [14.4,7.2,1.44,12.6,1.8,0])
+        self.assertEqual([p["blockage"] for p in options], [80,40,8,80,40,8])
+        self.assertEqual([p["capacity"] for p in options], [.2,.2,.2,.3,.3,.3])

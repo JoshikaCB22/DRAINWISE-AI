@@ -1,3 +1,4 @@
+import DrainReplay from './DrainReplay'
 import React,{useState} from 'react'
 import data from './ponding.json'
 import {replay,depthPlan} from './ponding.mjs'
@@ -113,13 +114,13 @@ function Custom({values}){
    <button type="button" disabled={busy} onClick={()=>edit(values)}>Reset inputs</button>
   </form>
   {error&&<p role="alert">{error}</p>}
-  {result&&<><Comparison result={result} blockage={blockage}/><DepthPlanner options={result.repairs}/></>}
+  {result&&<><Comparison result={result} blockage={blockage}/><DepthPlanner options={result.repairs} storm={{rain,area,runoff,storage,elevation}}/></>}
  </>
 }
 
 const rupees=n=>'₹'+n.toLocaleString('en-IN')
 const cm=n=>n>0&&n<.01?'<0.01 cm':n.toFixed(2)+' cm'
-function DepthPlanner({options}){
+function DepthPlanner({options,storm}){
  const [budget,price]=useState('20000')
  const [target,aim]=useState(80)
  const valid=budget!==''&&Number.isSafeInteger(+budget)&&+budget>=0
@@ -140,6 +141,7 @@ function DepthPlanner({options}){
     {!plan.cheapest?<p>None of these options reaches the target at any budget.</p>:
      !plan.cheapest.affordable&&<p>Another {rupees(plan.cheapest.cost-budget)} would fund {plan.cheapest.name} and meet the target.</p>}
    </div>
+   <DrainReplay storm={storm} plan={plan}/>
    <details><summary>Compare all six options</summary>
     {plan.rows.map(row=><p key={row.name}><b>{row.name}</b> · {rupees(row.cost)} · {cm(row.depth)} · {row.meets?'Meets target':'Misses target'}{!row.affordable?' · Over budget':''}</p>)}
     <p>Cleaning halves blockage. Desilting removes 90% of it. An upgrade adds 0.10 m³/s of clear capacity. Validate costs and effects locally before planning work.</p>
